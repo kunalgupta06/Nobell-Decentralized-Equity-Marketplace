@@ -6,6 +6,7 @@ import Marketplace from "./pages/Marketplace";
 import CreateListing from "./pages/CreateListing";
 import BuyFlow from "./pages/BuyFlow";
 import Portfolio from "./pages/Portfolio";
+import AdminPanel from "./pages/AdminPanel";
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="/create-listing" element={<CreateListing />} />
           <Route path="/order/:orderId" element={<BuyFlow />} />
           <Route path="/portfolio" element={<Portfolio />} />
+          <Route path="/admin" element={<AdminPanel />} />
         </Routes>
       </BrowserRouter>
     </WalletProvider>
