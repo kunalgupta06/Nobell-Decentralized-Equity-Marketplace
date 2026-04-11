@@ -1,7 +1,7 @@
 """
 AI Inspector — FastAPI Server
 Risk analysis and price validation for the Decentralized Equity Marketplace.
- 
+
 Endpoints:
   POST /inspect/company      — Full inspection of a company listing
   POST /inspect/peer         — Full inspection of a peer listing
@@ -12,36 +12,36 @@ Endpoints:
   GET  /data/stats           — Aggregate platform risk stats
   GET  /health               — Health check
 """
- 
+
 import os
 import pandas as pd
 from pathlib import Path
 from typing import List, Optional
 from contextlib import asynccontextmanager
- 
+
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
- 
+
 from models.company_scorer import score_company, batch_score_companies
 from models.peer_scorer import score_peer, batch_score_peers
 from services.inspector import inspect_company, inspect_peer
 from services.price_validator import validate_price, validate_batch_prices
 from services.explainer import generate_explanation
- 
+
 load_dotenv()
- 
+
 # ── Data loading ─────────────────────────────────────────────────────────────
 STARTUP_PATH = Path(os.getenv("STARTUP_DATA_PATH", "data/startup_risk_data_50.csv"))
 P2P_PATH = Path(os.getenv("P2P_DATA_PATH", "data/p2p_lending_data_50.csv"))
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")  # ← add this line
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")      # ← and this line
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 startup_df: pd.DataFrame = pd.DataFrame()
 p2p_df: pd.DataFrame = pd.DataFrame()
- 
- 
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Load datasets on startup"""
@@ -51,23 +51,23 @@ async def lifespan(app: FastAPI):
         print(f"Loaded {len(startup_df)} startups from {STARTUP_PATH}")
     else:
         print(f"WARNING: Startup data not found at {STARTUP_PATH}")
- 
+
     if P2P_PATH.exists():
         p2p_df = pd.read_csv(P2P_PATH)
         print(f"Loaded {len(p2p_df)} P2P records from {P2P_PATH}")
     else:
         print(f"WARNING: P2P data not found at {P2P_PATH}")
- 
+
     yield
- 
- 
+
+
 app = FastAPI(
     title="EquiChain AI Inspector",
     description="Risk analysis and price validation for tokenized equity marketplace",
     version="1.0.0",
     lifespan=lifespan,
 )
- 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -75,10 +75,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
- 
- 
+
+
 # ── Request/Response models ──────────────────────────────────────────────────
- 
+
 class CompanyInspectRequest(BaseModel):
     listing_id: str = "auto"
     asking_price: float
@@ -111,11 +111,11 @@ class CompanyInspectRequest(BaseModel):
     regulatory_risk_score: int = 50
     total_customers: int = 0
     arr_usd: float = 0
- 
+
     class Config:
         extra = "allow"
- 
- 
+
+
 class PeerInspectRequest(BaseModel):
     listing_id: str = "auto"
     asking_rate: Optional[float] = None
@@ -146,32 +146,32 @@ class PeerInspectRequest(BaseModel):
     verified_identity: bool = False
     verified_income: bool = False
     default_probability_pct: float = 50
- 
+
     class Config:
         extra = "allow"
- 
- 
+
+
 class PriceCheckRequest(BaseModel):
     asking_price: float
     reference_price: float
     risk_score: int = 50
- 
- 
+
+
 class BatchInspectRequest(BaseModel):
     companies: List[CompanyInspectRequest] = []
     peers: List[PeerInspectRequest] = []
- 
- 
+
+
 # ── Inspection endpoints ─────────────────────────────────────────────────────
- 
+
 @app.post("/inspect/company")
 async def inspect_company_endpoint(req: CompanyInspectRequest):
     """Full inspection of a company listing with risk scoring, price check, and AI explanation"""
     data = req.model_dump()
     ref_price = req.reference_price or req.token_price_usd or req.asking_price
- 
+
     result = inspect_company(req.listing_id, data, req.asking_price, ref_price)
- 
+
     # Generate AI explanation
     inspection_dict = {
         "risk_score": result.risk_score,
@@ -182,42 +182,7 @@ async def inspect_company_endpoint(req: CompanyInspectRequest):
     }
     explanation = await generate_explanation(data, inspection_dict, "company")
     result.explanation = explanation
- 
-    return {
-        "listing_id": result.listing_id,
-        "listing_type": "company",
-        "decision": result.decision,
-        "risk_score": result.risk_score,
-        "risk_tier": result.risk_tier,
-        "recommendation": result.recommendation,
-        "price_assessment": result.price_assessment,
-        "ownership_verification": result.ownership_verification,
-        "flags": result.flags,
-        "feature_scores": result.feature_scores,
-        "ai_explanation": explanation,
-        "inspected_at": result.inspected_at,
-}
 
- 
- 
-@app.post("/inspect/peer")
-async def inspect_peer_endpoint(req: PeerInspectRequest):
-    """Full inspection of a peer listing with creditworthiness scoring and AI explanation"""
-    data = req.model_dump()
-    rate = req.asking_rate or req.interest_rate_offered_pct
- 
-    result = inspect_peer(req.listing_id, data, rate)
- 
-    inspection_dict = {
-        "risk_score": result.risk_score,
-        "risk_tier": result.risk_tier,
-        "recommendation": result.recommendation,
-        "decision": result.decision,
-        "flags": result.flags,
-    }
-    explanation = await generate_explanation(data, inspection_dict, "peer")
-    result.explanation = explanation
- 
     return {
         "listing_id": result.listing_id,
         "listing_type": result.listing_type,
@@ -230,10 +195,42 @@ async def inspect_peer_endpoint(req: PeerInspectRequest):
         "feature_scores": result.feature_scores,
         "ai_explanation": result.explanation,
         "inspected_at": result.inspected_at,
-        "ownership_verification": result.ownership_verification,
     }
- 
- 
+
+
+@app.post("/inspect/peer")
+async def inspect_peer_endpoint(req: PeerInspectRequest):
+    """Full inspection of a peer listing with creditworthiness scoring and AI explanation"""
+    data = req.model_dump()
+    rate = req.asking_rate or req.interest_rate_offered_pct
+
+    result = inspect_peer(req.listing_id, data, rate)
+
+    inspection_dict = {
+        "risk_score": result.risk_score,
+        "risk_tier": result.risk_tier,
+        "recommendation": result.recommendation,
+        "decision": result.decision,
+        "flags": result.flags,
+    }
+    explanation = await generate_explanation(data, inspection_dict, "peer")
+    result.explanation = explanation
+
+    return {
+        "listing_id": result.listing_id,
+        "listing_type": result.listing_type,
+        "decision": result.decision,
+        "risk_score": result.risk_score,
+        "risk_tier": result.risk_tier,
+        "recommendation": result.recommendation,
+        "price_assessment": result.price_assessment,
+        "flags": result.flags,
+        "feature_scores": result.feature_scores,
+        "ai_explanation": result.explanation,
+        "inspected_at": result.inspected_at,
+    }
+
+
 @app.post("/inspect/price")
 async def inspect_price_endpoint(req: PriceCheckRequest):
     """Quick price validation without full inspection"""
@@ -245,22 +242,22 @@ async def inspect_price_endpoint(req: PriceCheckRequest):
         "decision": result.decision,
         "reason": result.reason,
     }
- 
- 
+
+
 @app.post("/inspect/batch")
 async def inspect_batch_endpoint(req: BatchInspectRequest):
     """Batch inspect multiple listings (for the combined pipeline from the whiteboard)"""
     results = {"companies": [], "peers": [], "summary": {}}
- 
+
     total_approved = 0
     total_review = 0
     total_rejected = 0
- 
+
     for c in req.companies:
         data = c.model_dump()
         ref = c.reference_price or c.token_price_usd or c.asking_price
         inspection = inspect_company(c.listing_id, data, c.asking_price, ref)
- 
+
         inspection_dict = {
             "risk_score": inspection.risk_score,
             "risk_tier": inspection.risk_tier,
@@ -269,7 +266,7 @@ async def inspect_batch_endpoint(req: BatchInspectRequest):
             "flags": inspection.flags,
         }
         explanation = await generate_explanation(data, inspection_dict, "company")
- 
+
         results["companies"].append({
             "listing_id": inspection.listing_id,
             "company_name": c.company_name,
@@ -281,19 +278,19 @@ async def inspect_batch_endpoint(req: BatchInspectRequest):
             "flags": inspection.flags,
             "ai_explanation": explanation,
         })
- 
+
         if inspection.decision == "approved":
             total_approved += 1
         elif inspection.decision == "manual_review":
             total_review += 1
         else:
             total_rejected += 1
- 
+
     for p in req.peers:
         data = p.model_dump()
         rate = p.asking_rate or p.interest_rate_offered_pct
         inspection = inspect_peer(p.listing_id, data, rate)
- 
+
         inspection_dict = {
             "risk_score": inspection.risk_score,
             "risk_tier": inspection.risk_tier,
@@ -302,7 +299,7 @@ async def inspect_batch_endpoint(req: BatchInspectRequest):
             "flags": inspection.flags,
         }
         explanation = await generate_explanation(data, inspection_dict, "peer")
- 
+
         results["peers"].append({
             "listing_id": inspection.listing_id,
             "borrower_name": p.borrower_name,
@@ -314,26 +311,26 @@ async def inspect_batch_endpoint(req: BatchInspectRequest):
             "flags": inspection.flags,
             "ai_explanation": explanation,
         })
- 
+
         if inspection.decision == "approved":
             total_approved += 1
         elif inspection.decision == "manual_review":
             total_review += 1
         else:
             total_rejected += 1
- 
+
     results["summary"] = {
         "total_inspected": len(req.companies) + len(req.peers),
         "approved": total_approved,
         "manual_review": total_review,
         "rejected": total_rejected,
     }
- 
+
     return results
- 
- 
+
+
 # ── Data browsing endpoints ──────────────────────────────────────────────────
- 
+
 @app.get("/data/startups")
 async def get_startups(
     sector: Optional[str] = None,
@@ -346,13 +343,13 @@ async def get_startups(
     """Browse startup data with AI risk scores"""
     if startup_df.empty:
         raise HTTPException(404, "Startup data not loaded")
- 
+
     df = startup_df.copy()
     if sector:
         df = df[df["sector"].str.contains(sector, case=False, na=False)]
     if risk_tier:
         df = df[df["risk_tier"] == risk_tier]
- 
+
     # Score all
     results = []
     for _, row in df.iterrows():
@@ -378,14 +375,14 @@ async def get_startups(
                 "flags_count": len(risk.flags),
                 "critical_flags": len([f for f in risk.flags if f["severity"] == "critical"]),
             })
- 
+
     results.sort(key=lambda x: x["ai_risk_score"], reverse=True)
     total = len(results)
     results = results[offset:offset + limit]
- 
+
     return {"startups": results, "total": total, "limit": limit, "offset": offset}
- 
- 
+
+
 @app.get("/data/peers")
 async def get_peers(
     min_score: int = 0,
@@ -397,7 +394,7 @@ async def get_peers(
     """Browse P2P data with AI risk scores"""
     if p2p_df.empty:
         raise HTTPException(404, "P2P data not loaded")
- 
+
     results = []
     for _, row in p2p_df.iterrows():
         data = row.to_dict()
@@ -422,31 +419,31 @@ async def get_peers(
                 "flags_count": len(risk.flags),
                 "critical_flags": len([f for f in risk.flags if f["severity"] == "critical"]),
             })
- 
+
     results.sort(key=lambda x: x["ai_risk_score"], reverse=True)
     total = len(results)
     results = results[offset:offset + limit]
- 
+
     return {"peers": results, "total": total, "limit": limit, "offset": offset}
- 
- 
+
+
 @app.get("/data/stats")
 async def get_platform_stats():
     """Aggregate risk statistics across all listings"""
     company_results = batch_score_companies(startup_df) if not startup_df.empty else []
     peer_results = batch_score_peers(p2p_df) if not p2p_df.empty else []
- 
+
     company_scores = [r.risk_score for r in company_results]
     peer_scores = [r.risk_score for r in peer_results]
     all_scores = company_scores + peer_scores
- 
+
     def tier_counts(results, attr="risk_tier"):
         tiers = {}
         for r in results:
             t = getattr(r, attr)
             tiers[t] = tiers.get(t, 0) + 1
         return tiers
- 
+
     return {
         "total_listings": len(all_scores),
         "company_listings": len(company_scores),
@@ -459,26 +456,26 @@ async def get_platform_stats():
         "high_risk_count": len([s for s in all_scores if s < 30]),
         "auto_approve_eligible": len([s for s in all_scores if s >= 60]),
     }
- 
- 
+
+
 # ── Startup detail with full scoring ─────────────────────────────────────────
- 
+
 @app.get("/data/startups/{startup_id}")
 async def get_startup_detail(startup_id: str):
     """Get full AI analysis for a specific startup"""
     if startup_df.empty:
         raise HTTPException(404, "Data not loaded")
- 
+
     row = startup_df[startup_df["startup_id"] == startup_id]
     if row.empty:
         raise HTTPException(404, f"Startup {startup_id} not found")
- 
+
     data = row.iloc[0].to_dict()
     if isinstance(data.get("has_lead_investor"), str):
         data["has_lead_investor"] = data["has_lead_investor"].lower() == "true"
- 
+
     result = inspect_company(startup_id, data, data.get("token_price_usd", 0), data.get("token_price_usd", 0))
- 
+
     inspection_dict = {
         "risk_score": result.risk_score,
         "risk_tier": result.risk_tier,
@@ -487,7 +484,7 @@ async def get_startup_detail(startup_id: str):
         "flags": result.flags,
     }
     explanation = await generate_explanation(data, inspection_dict, "company")
- 
+
     return {
         "startup_data": data,
         "inspection": {
@@ -501,22 +498,22 @@ async def get_startup_detail(startup_id: str):
         },
         "ai_explanation": explanation,
     }
- 
- 
+
+
 @app.get("/data/peers/{loan_id}")
 async def get_peer_detail(loan_id: str):
     """Get full AI analysis for a specific peer listing"""
     if p2p_df.empty:
         raise HTTPException(404, "Data not loaded")
- 
+
     row = p2p_df[p2p_df["loan_id"] == loan_id]
     if row.empty:
         raise HTTPException(404, f"Loan {loan_id} not found")
- 
+
     data = row.iloc[0].to_dict()
     rate = data.get("interest_rate_offered_pct", 15)
     result = inspect_peer(loan_id, data, rate)
- 
+
     inspection_dict = {
         "risk_score": result.risk_score,
         "risk_tier": result.risk_tier,
@@ -525,7 +522,7 @@ async def get_peer_detail(loan_id: str):
         "flags": result.flags,
     }
     explanation = await generate_explanation(data, inspection_dict, "peer")
- 
+
     return {
         "peer_data": data,
         "inspection": {
@@ -539,10 +536,10 @@ async def get_peer_detail(loan_id: str):
         },
         "ai_explanation": explanation,
     }
- 
- 
+
+
 # ── Lightning Transaction Pipeline ───────────────────────────────────────────
- 
+
 from services.lightning.pipeline import (
     execute_lightning_transaction,
     create_invoice,
@@ -553,25 +550,25 @@ from services.lightning.pipeline import (
     SATS_PER_BTC,
 )
 
- 
- 
+
+
 class BuyRequest(BaseModel):
     listing_id: str
     listing_type: str = "company"  # "company" or "peer"
     buyer_wallet: str
     quantity: int = 1
- 
+
     class Config:
         extra = "allow"
- 
- 
+
+
 class QuickBuyRequest(BaseModel):
     """Buy directly using startup_id or loan_id — system looks up everything"""
     asset_id: str  # STP-001 or P2P-001
     buyer_wallet: str
     quantity: int = 1
- 
- 
+
+
 @app.post("/transaction/buy")
 async def buy_via_lightning(req: QuickBuyRequest):
     """
@@ -581,7 +578,7 @@ async def buy_via_lightning(req: QuickBuyRequest):
     """
     asset_id = req.asset_id
     buyer = req.buyer_wallet
- 
+
     # ── Step 1: Look up the listing ──────────────────────────────────────
     if asset_id.startswith("STP"):
         if startup_df.empty:
@@ -589,39 +586,39 @@ async def buy_via_lightning(req: QuickBuyRequest):
         row = startup_df[startup_df["startup_id"] == asset_id]
         if row.empty:
             raise HTTPException(404, f"Startup {asset_id} not found")
- 
+
         data = row.iloc[0].to_dict()
         if isinstance(data.get("has_lead_investor"), str):
             data["has_lead_investor"] = data["has_lead_investor"].lower() == "true"
- 
+
         listing_type = "company"
         asset_name = data.get("company_name", asset_id)
         price_per_unit = data.get("token_price_usd", 0)
         seller_address = f"bc1q_{asset_name.lower().replace(' ', '_')}_treasury"
- 
+
     elif asset_id.startswith("P2P"):
         if p2p_df.empty:
             raise HTTPException(404, "P2P data not loaded")
         row = p2p_df[p2p_df["loan_id"] == asset_id]
         if row.empty:
             raise HTTPException(404, f"Loan {asset_id} not found")
- 
+
         data = row.iloc[0].to_dict()
         listing_type = "peer"
         asset_name = f"{data.get('borrower_name', asset_id)} Loan Token"
         price_per_unit = data.get("loan_amount_requested_usd", 0) / 100  # price per token (100 tokens per loan)
         seller_address = f"bc1q_{data.get('borrower_name', 'peer').lower().replace(' ', '_')}"
- 
+
     else:
         raise HTTPException(400, "asset_id must start with STP- (startup) or P2P- (peer)")
- 
+
     # ── Step 2: Run inspector ────────────────────────────────────────────
     if listing_type == "company":
         inspection = inspect_company(asset_id, data, price_per_unit, price_per_unit)
     else:
         rate = data.get("interest_rate_offered_pct", 15)
         inspection = inspect_peer(asset_id, data, rate)
- 
+
     # Generate AI explanation
     inspection_dict = {
         "risk_score": inspection.risk_score,
@@ -631,7 +628,7 @@ async def buy_via_lightning(req: QuickBuyRequest):
         "flags": inspection.flags,
     }
     explanation = await generate_explanation(data, inspection_dict, listing_type)
- 
+
     # ── Step 3: Execute Lightning transaction (only if approved) ─────────
     tx_result = execute_lightning_transaction(
         listing_id=asset_id,
@@ -644,7 +641,7 @@ async def buy_via_lightning(req: QuickBuyRequest):
         risk_score=inspection.risk_score,
         inspector_decision=inspection.decision,
     )
- 
+
     return {
         "transaction_id": tx_result.transaction_id,
         "status": tx_result.status,
@@ -674,8 +671,8 @@ async def buy_via_lightning(req: QuickBuyRequest):
         "certificate": tx_result.certificate,
         "pipeline_stages": tx_result.pipeline_stages,
     }
- 
- 
+
+
 @app.post("/transaction/quote")
 async def get_transaction_quote(req: QuickBuyRequest):
     """
@@ -683,7 +680,7 @@ async def get_transaction_quote(req: QuickBuyRequest):
     Inspector runs, edge node quotes, but no payment happens.
     """
     asset_id = req.asset_id
- 
+
     if asset_id.startswith("STP"):
         if startup_df.empty:
             raise HTTPException(404, "Data not loaded")
@@ -708,17 +705,17 @@ async def get_transaction_quote(req: QuickBuyRequest):
         listing_type = "peer"
     else:
         raise HTTPException(400, "asset_id must start with STP- or P2P-")
- 
+
     # Inspector check
     if listing_type == "company":
         inspection = inspect_company(asset_id, data, price_per_unit, price_per_unit)
     else:
         inspection = inspect_peer(asset_id, data, data.get("interest_rate_offered_pct", 15))
- 
+
     # Edge node quote
     quote = request_edge_quote(asset_name, req.quantity, price_per_unit)
     total_usd = round(req.quantity * price_per_unit, 2)
- 
+
     return {
         "asset_id": asset_id,
         "asset_name": asset_name,
@@ -744,38 +741,38 @@ async def get_transaction_quote(req: QuickBuyRequest):
             "valid_until": quote.valid_until,
         },
     }
- 
- 
+
+
 # ── Checkout: Cart → Inspector → Lightning Pipeline ──────────────────────────
- 
+
 class CartItem(BaseModel):
     asset_id: str       # STP-001 or P2P-001
     quantity: int = 1
- 
- 
+
+
 class CheckoutRequest(BaseModel):
     buyer_wallet: str
     cart: List[CartItem]
- 
- 
+
+
 @app.post("/checkout")
 async def checkout(req: CheckoutRequest):
     """
     THE MAIN ENDPOINT YOUR BACKEND CALLS ON CHECKOUT.
- 
+
     Flow:
     1. Backend team's cart sends list of items here
     2. Each item gets inspected (risk scored)
     3. Approved items go through Lightning pipeline
     4. Rejected items are returned with reason
     5. Response has everything: what succeeded, what failed, certificates
- 
+
     Tell your backend team: POST to /checkout with buyer_wallet + cart array.
     That's it. Everything else happens here.
     """
     if not req.cart:
         raise HTTPException(400, "Cart is empty")
- 
+
     results = {
         "checkout_id": f"chk_{secrets.token_hex(8)}",
         "buyer_wallet": req.buyer_wallet,
@@ -784,17 +781,17 @@ async def checkout(req: CheckoutRequest):
         "failed": [],
         "summary": {},
     }
- 
+
     total_usd = 0
     total_sats = 0
     total_settled = 0
     total_rejected = 0
     total_settlement_ms = 0
     all_certificates = []
- 
+
     for item in req.cart:
         asset_id = item.asset_id
- 
+
         # ── Look up the listing ──────────────────────────────────────────
         try:
             if asset_id.startswith("STP"):
@@ -802,52 +799,52 @@ async def checkout(req: CheckoutRequest):
                     results["failed"].append({"asset_id": asset_id, "error": "Startup data not loaded"})
                     total_rejected += 1
                     continue
- 
+
                 row = startup_df[startup_df["startup_id"] == asset_id]
                 if row.empty:
                     results["failed"].append({"asset_id": asset_id, "error": f"Startup {asset_id} not found"})
                     total_rejected += 1
                     continue
- 
+
                 data = row.iloc[0].to_dict()
                 if isinstance(data.get("has_lead_investor"), str):
                     data["has_lead_investor"] = data["has_lead_investor"].lower() == "true"
- 
+
                 listing_type = "company"
                 asset_name = data.get("company_name", asset_id)
                 price_per_unit = data.get("token_price_usd", 0)
                 seller_address = f"bc1q_{asset_name.lower().replace(' ', '_')}_treasury"
- 
+
             elif asset_id.startswith("P2P"):
                 if p2p_df.empty:
                     results["failed"].append({"asset_id": asset_id, "error": "P2P data not loaded"})
                     total_rejected += 1
                     continue
- 
+
                 row = p2p_df[p2p_df["loan_id"] == asset_id]
                 if row.empty:
                     results["failed"].append({"asset_id": asset_id, "error": f"Loan {asset_id} not found"})
                     total_rejected += 1
                     continue
- 
+
                 data = row.iloc[0].to_dict()
                 listing_type = "peer"
                 asset_name = f"{data.get('borrower_name', asset_id)} Loan Token"
                 price_per_unit = data.get("loan_amount_requested_usd", 0) / 100
                 seller_address = f"bc1q_{data.get('borrower_name', 'peer').lower().replace(' ', '_')}"
- 
+
             else:
                 results["failed"].append({"asset_id": asset_id, "error": "Invalid asset_id format"})
                 total_rejected += 1
                 continue
- 
+
             # ── Run inspector ────────────────────────────────────────────
             if listing_type == "company":
                 inspection = inspect_company(asset_id, data, price_per_unit, price_per_unit)
             else:
                 rate = data.get("interest_rate_offered_pct", 15)
                 inspection = inspect_peer(asset_id, data, rate)
- 
+
             # AI explanation
             inspection_dict = {
                 "risk_score": inspection.risk_score,
@@ -857,7 +854,7 @@ async def checkout(req: CheckoutRequest):
                 "flags": inspection.flags,
             }
             explanation = await generate_explanation(data, inspection_dict, listing_type)
- 
+
             # ── Lightning pipeline ───────────────────────────────────────
             tx_result = execute_lightning_transaction(
                 listing_id=asset_id,
@@ -870,16 +867,16 @@ async def checkout(req: CheckoutRequest):
                 risk_score=inspection.risk_score,
                 inspector_decision=inspection.decision,
             )
- 
+
             item_usd = round(item.quantity * price_per_unit, 2)
- 
+
             if tx_result.status == "completed":
                 total_settled += 1
                 total_usd += item_usd
                 total_sats += tx_result.invoice.get("amount_sats", 0)
                 total_settlement_ms += tx_result.settlement_time_ms
                 all_certificates.append(tx_result.certificate)
- 
+
                 results["processed"].append({
                     "asset_id": asset_id,
                     "asset_name": asset_name,
@@ -897,14 +894,14 @@ async def checkout(req: CheckoutRequest):
                     },
                     "lightning": {
                         "settlement_time_ms": tx_result.settlement_time_ms,
-                        "fee_sats": next((s["data"]["fee_sats"] for s in tx_result.pipeline_stages if s.get("stage") == "payment_routed" and "data" in s), 0),
-                        "hops": next((s["data"]["hops"] for s in tx_result.pipeline_stages if s.get("stage") == "payment_routed" and "data" in s), 0),
+                        "fee_sats": tx_result.pipeline_stages[3]["data"]["fee_sats"] if len(tx_result.pipeline_stages) > 3 else 0,
+                        "hops": tx_result.pipeline_stages[3]["data"]["hops"] if len(tx_result.pipeline_stages) > 3 else 0,
                         "taproot_tx_hash": tx_result.taproot_tx_hash,
                     },
                     "certificate_id": tx_result.certificate.get("certificate_id", ""),
                     "pipeline_stages": tx_result.pipeline_stages,
                 })
- 
+
             else:
                 total_rejected += 1
                 results["failed"].append({
@@ -921,19 +918,19 @@ async def checkout(req: CheckoutRequest):
                         "ai_explanation": explanation,
                     },
                 })
- 
+
         except Exception as e:
             total_rejected += 1
             results["failed"].append({
                 "asset_id": asset_id,
                 "error": str(e),
             })
- 
+
     # ── Build success message + invoice ──────────────────────────────────
     from datetime import datetime, timezone as tz
- 
+
     now = datetime.now(tz.utc).isoformat()
- 
+
     if total_settled > 0:
         status = "success"
         message = f"Transaction complete! {total_settled} item(s) settled via Lightning Network in {round(total_settlement_ms / max(total_settled, 1))}ms average."
@@ -945,10 +942,10 @@ async def checkout(req: CheckoutRequest):
     else:
         status = "empty"
         message = "No items in cart."
- 
+
     results["status"] = status
     results["message"] = message
- 
+
     results["summary"] = {
         "total_items": len(req.cart),
         "settled": total_settled,
@@ -960,7 +957,7 @@ async def checkout(req: CheckoutRequest):
         "btc_price_usd": BTC_PRICE_USD,
         "certificates_issued": len(all_certificates),
     }
- 
+
     # ── Invoice (what the frontend shows as receipt) ─────────────────────
     results["invoice"] = {
         "invoice_number": f"INV-{results['checkout_id'].replace('chk_', '').upper()[:8]}",
@@ -996,9 +993,9 @@ async def checkout(req: CheckoutRequest):
         "settlement_speed": f"{round(total_settlement_ms / max(total_settled, 1))}ms average",
         "status": "PAID" if total_settled > 0 else "FAILED",
     }
- 
+
     results["certificates"] = all_certificates
- 
+
     # ── What the investor now owns (for portfolio update) ────────────────
     results["investor_portfolio_update"] = [
         {
@@ -1013,10 +1010,10 @@ async def checkout(req: CheckoutRequest):
         }
         for item_result in results["processed"]
     ]
- 
+
     return results
- 
- 
+
+
 import secrets
 
 
@@ -1279,6 +1276,7 @@ async def verify_merkle_proof(req: VerifyProofRequest):
         "message": "Proof is VALID — this certificate is in the anchored batch" if is_valid else "Proof INVALID — certificate not found in this batch",
         "on_chain_check": f"Verify on Etherscan: call CertificateAnchor.verifyCertificate({req.leaf_hash[:16]}..., {req.merkle_root[:16]}..., proof) — should return {is_valid}",
     }
+
 
 @app.get("/merkle/batches")
 async def list_anchored_batches():
