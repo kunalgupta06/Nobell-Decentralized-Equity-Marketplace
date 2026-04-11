@@ -3,73 +3,109 @@ import { useNavigate } from "react-router-dom";
 import { useWallet } from "../context/WalletContext";
 import Navbar from "../components/Navbar";
 
-// Mock data — includes both primary (company) and secondary (investor resale) listings
+// Mock data with AI inspector fields
 const MOCK_ORDERS = [
   {
     id: "ord_001",
     company: "Supamoto Inc.",
     ticker: "SUPA",
+    sector: "InsurTech",
+    description: "AI-powered insurance platform for emerging markets.",
     sharesAvailable: 150,
     pricePerShare: 4200,
     seller: "0xA3f1...8c2D",
     listedAt: "2026-04-10T14:30:00Z",
     type: "secondary",
-    status: "live",
+    riskScore: 81,
+    riskTier: "Low Risk",
+    recommendation: "Strong Buy",
+    verification: "full",
+    flags: [],
   },
   {
     id: "ord_002",
     company: "NexGen Robotics",
     ticker: "NXGN",
+    sector: "Robotics",
+    description: "Industrial automation and warehouse robotics solutions.",
     sharesAvailable: 500,
     pricePerShare: 1800,
     seller: "0x7B2e...1fA9",
     listedAt: "2026-04-09T09:15:00Z",
     type: "primary",
-    status: "live",
+    riskScore: 67,
+    riskTier: "Medium Risk",
+    recommendation: "Buy",
+    verification: "full",
+    flags: [],
   },
   {
     id: "ord_003",
     company: "SolarMint Energy",
     ticker: "SLRM",
+    sector: "Clean Energy",
+    description: "Decentralized solar energy trading and tokenization.",
     sharesAvailable: 75,
     pricePerShare: 12500,
     seller: "0xC9d4...3e7B",
     listedAt: "2026-04-11T08:00:00Z",
     type: "primary",
-    status: "live",
+    riskScore: 52,
+    riskTier: "Medium-High",
+    recommendation: "Hold",
+    verification: "certificate_only",
+    flags: ["Elevated price (+56%)"],
   },
   {
     id: "ord_004",
     company: "Supamoto Inc.",
     ticker: "SUPA",
+    sector: "InsurTech",
+    description: "AI-powered insurance platform for emerging markets.",
     sharesAvailable: 300,
     pricePerShare: 4350,
     seller: "0xE1a8...6d0F",
     listedAt: "2026-04-08T16:45:00Z",
     type: "secondary",
-    status: "live",
+    riskScore: 81,
+    riskTier: "Low Risk",
+    recommendation: "Strong Buy",
+    verification: "full",
+    flags: [],
   },
   {
     id: "ord_005",
     company: "DataWeave AI",
     ticker: "DWAI",
+    sector: "AI / Machine Learning",
+    description: "Enterprise data pipeline automation powered by LLMs.",
     sharesAvailable: 1000,
     pricePerShare: 950,
     seller: "0x5Fc2...9aB1",
     listedAt: "2026-04-11T11:20:00Z",
     type: "primary",
-    status: "live",
+    riskScore: 74,
+    riskTier: "Medium Risk",
+    recommendation: "Buy",
+    verification: "full",
+    flags: [],
   },
   {
     id: "ord_006",
     company: "NexGen Robotics",
     ticker: "NXGN",
+    sector: "Robotics",
+    description: "Industrial automation and warehouse robotics solutions.",
     sharesAvailable: 200,
     pricePerShare: 1750,
     seller: "0x3Dd7...4cE8",
     listedAt: "2026-04-07T13:00:00Z",
     type: "secondary",
-    status: "live",
+    riskScore: 67,
+    riskTier: "Medium Risk",
+    recommendation: "Buy",
+    verification: "merkle_only",
+    flags: [],
   },
 ];
 
@@ -88,18 +124,32 @@ function timeAgo(dateStr) {
   return days + "d ago";
 }
 
+function getRiskClass(score) {
+  if (score >= 75) return "low";
+  if (score >= 60) return "medium";
+  if (score >= 45) return "medium-high";
+  return "high";
+}
+
+function getVerificationLabel(v) {
+  if (v === "full") return "Fully verified";
+  if (v === "certificate_only") return "Certificate only";
+  if (v === "merkle_only") return "On-chain only";
+  return "Unverified";
+}
+
 export default function Marketplace() {
   const navigate = useNavigate();
   const { role } = useWallet();
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("recent");
   const [filterType, setFilterType] = useState("all");
-  const [viewMode, setViewMode] = useState("grid");
 
   let filtered = MOCK_ORDERS.filter(
     (o) =>
       o.company.toLowerCase().includes(search.toLowerCase()) ||
-      o.ticker.toLowerCase().includes(search.toLowerCase())
+      o.ticker.toLowerCase().includes(search.toLowerCase()) ||
+      o.sector.toLowerCase().includes(search.toLowerCase())
   );
 
   if (filterType !== "all") {
@@ -109,6 +159,7 @@ export default function Marketplace() {
   const sorted = [...filtered].sort((a, b) => {
     if (sortBy === "price-low") return a.pricePerShare - b.pricePerShare;
     if (sortBy === "price-high") return b.pricePerShare - a.pricePerShare;
+    if (sortBy === "risk-low") return b.riskScore - a.riskScore;
     return new Date(b.listedAt) - new Date(a.listedAt);
   });
 
@@ -143,7 +194,7 @@ export default function Marketplace() {
             <input
               type="text"
               className="search-box__input"
-              placeholder="Search by company or ticker..."
+              placeholder="Search company, ticker, or sector..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -168,31 +219,8 @@ export default function Marketplace() {
               <option value="recent">Recently listed</option>
               <option value="price-low">Price: low to high</option>
               <option value="price-high">Price: high to low</option>
+              <option value="risk-low">Lowest risk first</option>
             </select>
-
-            <div className="view-toggle">
-              <button
-                className={`view-toggle__btn ${viewMode === "grid" ? "view-toggle__btn--active" : ""}`}
-                onClick={() => setViewMode("grid")}
-                title="Grid view"
-              >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.2" />
-                  <rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.2" />
-                  <rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.2" />
-                  <rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.2" />
-                </svg>
-              </button>
-              <button
-                className={`view-toggle__btn ${viewMode === "list" ? "view-toggle__btn--active" : ""}`}
-                onClick={() => setViewMode("list")}
-                title="List view"
-              >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M1 3H13M1 7H13M1 11H13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                </svg>
-              </button>
-            </div>
           </div>
         </div>
 
@@ -200,92 +228,79 @@ export default function Marketplace() {
           <div className="marketplace__empty">
             <p className="text-body">No listings match your search.</p>
           </div>
-        ) : viewMode === "grid" ? (
-          <div className="order-grid">
-            {sorted.map((order) => (
-              <div
-                key={order.id}
-                className="order-card"
-                onClick={() => navigate(`/order/${order.id}`)}
-              >
-                <div className="order-card__top">
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
-                    <span className="order-card__ticker">{order.ticker}</span>
-                    <span className="order-card__company">{order.company}</span>
-                    <span className={`order-card__type order-card__type--${order.type}`}>
-                      {order.type === "primary" ? "Primary" : "Resale"}
-                    </span>
-                  </div>
-                  <span className="order-card__time">{timeAgo(order.listedAt)}</span>
-                </div>
-
-                <div className="order-card__price">
-                  {formatSats(order.pricePerShare)}
-                  <span className="order-card__per">/ share</span>
-                </div>
-
-                <div className="order-card__details">
-                  <div className="order-card__detail">
-                    <span className="order-card__detail-label">Available</span>
-                    <span className="order-card__detail-value">{order.sharesAvailable.toLocaleString()}</span>
-                  </div>
-                  <div className="order-card__detail">
-                    <span className="order-card__detail-label">Total</span>
-                    <span className="order-card__detail-value">{formatSats(order.pricePerShare * order.sharesAvailable)}</span>
-                  </div>
-                </div>
-
-                <div className="order-card__footer">
-                  <span className="order-card__seller text-mono">{order.seller}</span>
-                  {role === "investor" ? (
-                    <button className="order-card__action order-card__action--buy">Buy</button>
-                  ) : (
-                    <span className="order-card__status">Live</span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
         ) : (
-          <div className="order-list">
-            <div className="order-list__header" style={{ gridTemplateColumns: "2fr 0.7fr 1fr 1fr 1fr 0.75fr 0.6fr" }}>
-              <span>Company</span>
-              <span>Type</span>
-              <span>Price / share</span>
-              <span>Available</span>
-              <span>Total value</span>
-              <span>Listed</span>
-              <span></span>
-            </div>
-            {sorted.map((order) => (
-              <div
-                key={order.id}
-                className="order-list__row"
-                style={{ gridTemplateColumns: "2fr 0.7fr 1fr 1fr 1fr 0.75fr 0.6fr" }}
-                onClick={() => navigate(`/order/${order.id}`)}
-              >
-                <span>
-                  <strong className="order-list__ticker">{order.ticker}</strong>
-                  <span className="order-list__company">{order.company}</span>
-                </span>
-                <span>
-                  <span className={`order-card__type order-card__type--${order.type}`}>
-                    {order.type === "primary" ? "Primary" : "Resale"}
-                  </span>
-                </span>
-                <span>{formatSats(order.pricePerShare)}</span>
-                <span>{order.sharesAvailable.toLocaleString()}</span>
-                <span>{formatSats(order.pricePerShare * order.sharesAvailable)}</span>
-                <span className="text-small">{timeAgo(order.listedAt)}</span>
-                <span>
-                  {role === "investor" ? (
-                    <button className="order-card__action order-card__action--buy">Buy</button>
-                  ) : (
-                    <span className="order-card__status">Live</span>
+          <div className="order-grid">
+            {sorted.map((order) => {
+              const riskClass = getRiskClass(order.riskScore);
+
+              return (
+                <div
+                  key={order.id}
+                  className="order-card"
+                  onClick={() => navigate(`/order/${order.id}`)}
+                >
+                  <div className="order-card__top">
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
+                      <span className="order-card__ticker">{order.ticker}</span>
+                      <span className={`order-card__type order-card__type--${order.type}`}>
+                        {order.type === "primary" ? "Primary" : "Resale"}
+                      </span>
+                    </div>
+                    <span className="order-card__time">{timeAgo(order.listedAt)}</span>
+                  </div>
+
+                  <div className="order-card__company-row">
+                    <span className="order-card__company">{order.company}</span>
+                    <span className="order-card__sector">{order.sector}</span>
+                  </div>
+
+                  <p className="order-card__desc">{order.description}</p>
+
+                  <div className="order-card__inspector">
+                    <div className={`order-card__risk order-card__risk--${riskClass}`}>
+                      <span className="order-card__risk-score">{order.riskScore}</span>
+                      <span className="order-card__risk-label">{order.riskTier}</span>
+                    </div>
+                    <div className={`order-card__verification order-card__verification--${order.verification}`}>
+                      {order.verification === "full" ? "✓ " : ""}{getVerificationLabel(order.verification)}
+                    </div>
+                  </div>
+
+                  {order.flags.length > 0 && (
+                    <div className="order-card__flags">
+                      {order.flags.map((flag, i) => (
+                        <span key={i} className="order-card__flag">{flag}</span>
+                      ))}
+                    </div>
                   )}
-                </span>
-              </div>
-            ))}
+
+                  <div className="order-card__price">
+                    {formatSats(order.pricePerShare)}
+                    <span className="order-card__per">/ share</span>
+                  </div>
+
+                  <div className="order-card__details">
+                    <div className="order-card__detail">
+                      <span className="order-card__detail-label">Available</span>
+                      <span className="order-card__detail-value">{order.sharesAvailable.toLocaleString()}</span>
+                    </div>
+                    <div className="order-card__detail">
+                      <span className="order-card__detail-label">Total</span>
+                      <span className="order-card__detail-value">{formatSats(order.pricePerShare * order.sharesAvailable)}</span>
+                    </div>
+                  </div>
+
+                  <div className="order-card__footer">
+                    <span className="order-card__seller text-mono">{order.seller}</span>
+                    {role === "investor" ? (
+                      <button className="order-card__action order-card__action--buy">Buy</button>
+                    ) : (
+                      <span className="order-card__status">Live</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </main>
