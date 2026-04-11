@@ -1018,10 +1018,288 @@ async def checkout(req: CheckoutRequest):
  
  
 import secrets
- 
- 
+
+
+# ── Taproot Assets Endpoints ─────────────────────────────────────────────────
+
+from services.taproot.engine import engine as taproot_engine
+
+
+class MintRequest(BaseModel):
+    asset_name: str
+    asset_type: str = "company_stock"  # or "peer_token"
+    issuer_address: str
+    total_supply: int
+    metadata: dict = {}
+
+
+class TransferRequest(BaseModel):
+    asset_id: str
+    from_address: str
+    to_address: str
+    quantity: int
+
+
+@app.post("/taproot/mint")
+async def mint_asset(req: MintRequest):
+    """
+    Mint new Taproot Asset tokens.
+    CEO calls this to tokenize company shares.
+    """
+    result = taproot_engine.mint_asset(
+        asset_name=req.asset_name,
+        asset_type=req.asset_type,
+        issuer_address=req.issuer_address,
+        total_supply=req.total_supply,
+        metadata=req.metadata,
+    )
+    return result
+
+
+@app.post("/taproot/transfer")
+async def transfer_asset(req: TransferRequest):
+    """
+    Transfer tokens between wallets.
+    Updates the Sparse-Merkle Tree and generates transfer proof.
+    """
+    result = taproot_engine.transfer(
+        asset_id=req.asset_id,
+        from_address=req.from_address,
+        to_address=req.to_address,
+        quantity=req.quantity,
+    )
+    if result.get("status") == "error":
+        raise HTTPException(400, result["message"])
+    return result
+
+
+@app.get("/taproot/proof/{asset_id}/{owner_address}")
+async def get_ownership_proof(asset_id: str, owner_address: str):
+    """
+    Get ownership proof for the inspector.
+    Seller calls this before creating a listing.
+    Returns certificate + Merkle inclusion proof.
+    """
+    result = taproot_engine.generate_certificate(asset_id, owner_address)
+    if result.get("status") == "error":
+        raise HTTPException(404, result["message"])
+    return result
+
+
+@app.get("/taproot/verify/{asset_id}/{owner_address}/{quantity}")
+async def verify_ownership(asset_id: str, owner_address: str, quantity: int):
+    """
+    Verify ownership — does this address own this many tokens?
+    Inspector calls this during listing validation.
+    """
+    result = taproot_engine.verify_ownership(asset_id, owner_address, quantity)
+    return result
+
+
+@app.get("/taproot/balance/{asset_id}/{owner_address}")
+async def get_balance(asset_id: str, owner_address: str):
+    """Check token balance for an address"""
+    return taproot_engine.get_balance(asset_id, owner_address)
+
+
+@app.get("/taproot/asset/{asset_id}")
+async def get_asset_info(asset_id: str):
+    """Get full info about a minted asset including all holders"""
+    result = taproot_engine.get_asset_info(asset_id)
+    if result.get("status") == "error":
+        raise HTTPException(404, result["message"])
+    return result
+
+
+@app.get("/taproot/assets")
+async def list_all_assets():
+    """List all minted Taproot Assets"""
+    return {"assets": taproot_engine.get_all_assets(), "merkle_root": taproot_engine.merkle_tree.root}
+
+
+@app.get("/taproot/transfers")
+async def get_transfers(asset_id: Optional[str] = None, address: Optional[str] = None):
+    """Get transfer history"""
+    return {"transfers": taproot_engine.get_transfer_history(asset_id, address)}
+
+
+@app.post("/taproot/demo/setup")
+async def setup_demo_data():
+    """
+    One-click demo setup: mints tokens for your sample startups and peers,
+    distributes to demo wallets. Run this once before the hackathon demo.
+    """
+    results = {"minted": [], "distributed": [], "merkle_root": ""}
+
+    # Mint company tokens from startup data
+    if not startup_df.empty:
+        for _, row in startup_df.head(10).iterrows():
+            data = row.to_dict()
+            name = data.get("company_name", "Unknown")
+            supply = data.get("available_tokens", 1000)
+            issuer = f"bc1q_{name.lower().replace(' ', '_')}_treasury"
+
+            mint_result = taproot_engine.mint_asset(
+                asset_name=name,
+                asset_type="company_stock",
+                issuer_address=issuer,
+                total_supply=int(supply),
+                metadata={"startup_id": data.get("startup_id"), "sector": data.get("sector")},
+            )
+            results["minted"].append({
+                "asset_id": mint_result["asset_id"],
+                "name": name,
+                "supply": int(supply),
+            })
+
+            # Distribute some tokens to a demo founder
+            asset_id = mint_result["asset_id"]
+            founder = "bc1q_alice_founder_demo"
+            dist_qty = min(100, int(supply) // 10)
+            transfer_result = taproot_engine.transfer(asset_id, issuer, founder, dist_qty)
+            if transfer_result.get("status") == "completed":
+                results["distributed"].append({
+                    "asset_id": asset_id,
+                    "to": founder,
+                    "quantity": dist_qty,
+                })
+
+    # Mint peer tokens
+    if not p2p_df.empty:
+        for _, row in p2p_df.head(5).iterrows():
+            data = row.to_dict()
+            name = data.get("borrower_name", "Unknown")
+            loan_amount = data.get("loan_amount_requested_usd", 10000)
+            tokens = 100  # 100 tokens per loan
+            borrower = f"bc1q_{name.lower().replace(' ', '_')}"
+
+            mint_result = taproot_engine.mint_asset(
+                asset_name=f"{name} Loan",
+                asset_type="peer_token",
+                issuer_address=borrower,
+                total_supply=tokens,
+                metadata={"loan_id": data.get("loan_id"), "loan_amount": loan_amount},
+            )
+            results["minted"].append({
+                "asset_id": mint_result["asset_id"],
+                "name": f"{name} Loan",
+                "supply": tokens,
+            })
+
+    results["merkle_root"] = taproot_engine.merkle_tree.root
+    results["total_assets"] = len(taproot_engine.assets)
+    results["total_balances"] = len(taproot_engine.balances)
+    results["message"] = f"Demo setup complete: {len(results['minted'])} assets minted, {len(results['distributed'])} distributions"
+
+    return results
+
+
+# ── Certificate Merkle Anchoring (bridges Taproot ↔ Ethereum) ────────────────
+
+from services.merkle import certificate_batcher, verify_proof, to_hex, from_hex, hash_leaf, proof_to_hex
+
+
+class AddCertificateRequest(BaseModel):
+    listing_id: str
+    certificate_data: str  # raw certificate content or JSON string
+
+
+class VerifyProofRequest(BaseModel):
+    leaf_hash: str
+    proof: list  # list of hex strings
+    merkle_root: str
+
+
+@app.post("/merkle/add-certificate")
+async def add_certificate_to_batch(req: AddCertificateRequest):
+    """
+    Add a certificate hash to the pending Merkle batch.
+    Called when a secondary listing is created with a certificate.
+    The hash will be included in the next anchor batch.
+    """
+    cert_hash = certificate_batcher.add_certificate(req.listing_id, req.certificate_data)
+    return {
+        "listing_id": req.listing_id,
+        "certificate_hash": cert_hash,
+        "pending_batch_size": certificate_batcher.get_pending_count(),
+        "status": "queued",
+        "message": "Certificate hash added to pending batch. Call POST /merkle/anchor-batch to build tree and anchor on-chain.",
+    }
+
+
+@app.post("/merkle/anchor-batch")
+async def anchor_certificate_batch():
+    """
+    Build Merkle tree from all pending certificates and return the root.
+    
+    YOUR BACKEND TEAMMATE calls this from POST /inspector/anchor-batch.
+    After getting the root, they submit it to CertificateAnchor.sol on Sepolia.
+    Then update each listing with its individual proof.
+
+    This is THE WOW TECH feature — hand-rolled Merkle tree, no libraries,
+    root verifiable on both Ethereum (Sepolia Etherscan) and in this API.
+    """
+    if certificate_batcher.get_pending_count() == 0:
+        raise HTTPException(400, "No pending certificates to batch")
+
+    batch = certificate_batcher.build_batch()
+
+    return {
+        "merkle_root": batch["merkle_root"],
+        "batch_size": batch["batch_size"],
+        "tree_depth": batch["tree_depth"],
+        "listings": batch["listings"],
+        "proofs": batch["proofs"],
+        "status": "anchored",
+        "message": f"Merkle tree built with {batch['batch_size']} certificates. Root: {batch['merkle_root'][:16]}... Submit this root to CertificateAnchor.sol on Sepolia.",
+        "next_step": "Call CertificateAnchor.anchorBatch(root) on Ethereum Sepolia, then update each listing with its proof from the 'proofs' field.",
+    }
+
+
+@app.post("/merkle/verify")
+async def verify_merkle_proof(req: VerifyProofRequest):
+    """
+    Verify a certificate's Merkle proof.
+    Anyone can call this — it's the same verification that
+    CertificateAnchor.verifyCertificate() does on-chain.
+
+    Judges can:
+    1. Call this endpoint with the proof from a listing
+    2. Check CertificateAnchor on Sepolia Etherscan for the anchored root
+    3. Confirm both match — off-chain and on-chain verification agree
+    """
+    is_valid = certificate_batcher.verify_certificate(
+        req.leaf_hash, req.proof, req.merkle_root
+    )
+    return {
+        "leaf_hash": req.leaf_hash,
+        "merkle_root": req.merkle_root,
+        "proof_length": len(req.proof),
+        "verified": is_valid,
+        "message": "Proof is VALID — this certificate is in the anchored batch" if is_valid else "Proof INVALID — certificate not found in this batch",
+        "on_chain_check": f"Verify on Etherscan: call CertificateAnchor.verifyCertificate({req.leaf_hash[:16]}..., {req.merkle_root[:16]}..., proof) — should return {is_valid}",
+    }
+
+@app.get("/merkle/batches")
+async def list_anchored_batches():
+    """List all anchored Merkle batches"""
+    return {
+        "total_batches": len(certificate_batcher.anchored_batches),
+        "pending_certificates": certificate_batcher.get_pending_count(),
+        "batches": [
+            {
+                "merkle_root": b["merkle_root"],
+                "batch_size": b["batch_size"],
+                "tree_depth": b["tree_depth"],
+                "listings": b["listings"],
+            }
+            for b in certificate_batcher.anchored_batches
+        ],
+    }
+
+
 # ── Health ───────────────────────────────────────────────────────────────────
- 
+
 @app.get("/health")
 async def health():
     return {
@@ -1031,10 +1309,14 @@ async def health():
         "llm_provider": LLM_PROVIDER,
         "gemini_configured": bool(os.getenv("AIzaSyBWlWVTEsKylp0o8y1MX4hkcFtxPaszqt8")),
         "lightning_pipeline": "active",
+        "taproot_assets": len(taproot_engine.assets),
+        "taproot_merkle_root": taproot_engine.merkle_tree.root[:16] + "..." if taproot_engine.merkle_tree.root else None,
+        "certificate_batches": len(certificate_batcher.anchored_batches),
+        "pending_certificates": certificate_batcher.get_pending_count(),
         "btc_price_usd": BTC_PRICE_USD,
     }
- 
- 
+
+
 if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("PORT", 8000))

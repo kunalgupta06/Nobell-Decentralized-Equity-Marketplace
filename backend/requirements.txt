@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+beanie==1.26.0
+motor==3.3.2
+pymongo==4.6.3
+pydantic-settings
+python-jose[cryptography]
+siwe
+web3
+httpx
+python-multipart
+python-dotenv

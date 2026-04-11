@@ -14,9 +14,7 @@ export default function Navbar() {
   const navItems = [
     { label: "Marketplace", path: "/marketplace" },
     { label: "Portfolio", path: "/portfolio" },
-    ...(role === "startup"
-      ? [{ label: "List Shares", path: "/create-listing" }]
-      : []),
+    { label: role === "startup" ? "List Shares" : "Sell Shares", path: "/create-listing" },
     { label: "Admin", path: "/admin" },
   ];
 
@@ -28,13 +26,11 @@ export default function Navbar() {
   return (
     <nav className="navbar">
       <div className="navbar__inner">
-        {/* Logo */}
         <div className="navbar__brand" onClick={() => navigate("/marketplace")}>
           <BitcoinIcon size={26} />
           <span className="navbar__logo-text">NoBell</span>
         </div>
 
-        {/* Nav links */}
         <div className="navbar__links">
           {navItems.map((item) => (
             <button
@@ -47,7 +43,6 @@ export default function Navbar() {
           ))}
         </div>
 
-        {/* Wallet info */}
         <div className="navbar__wallet">
           <div className="navbar__wallet-icon">
             {wallet.type === "evm" ? <MetaMaskIcon size={16} /> : <LightningIcon size={16} />}
