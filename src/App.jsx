@@ -4,6 +4,7 @@ import ConnectWallet from "./pages/ConnectWallet";
 import SelectRole from "./pages/SelectRole";
 import Marketplace from "./pages/Marketplace";
 import CreateListing from "./pages/CreateListing";
+import BuyFlow from "./pages/BuyFlow";
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
           <Route path="/select-role" element={<SelectRole />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/create-listing" element={<CreateListing />} />
+          <Route path="/order/:orderId" element={<BuyFlow />} />
         </Routes>
       </BrowserRouter>
     </WalletProvider>
