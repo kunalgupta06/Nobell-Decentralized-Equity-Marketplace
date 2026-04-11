@@ -398,3 +398,203 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
 }
+/* --- Portfolio --- */
+
+.portfolio {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.portfolio__summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.summary-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem;
+}
+
+.summary-card__label {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.35rem;
+}
+
+.summary-card__value {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.summary-card__value--accent {
+  color: var(--accent);
+}
+
+.portfolio__tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0;
+}
+
+.portfolio__tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-bottom: -1px;
+}
+
+.portfolio__tab:hover {
+  color: var(--text-secondary);
+}
+
+.portfolio__tab--active {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent);
+}
+
+.portfolio__table {
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.portfolio__table-header {
+  display: grid;
+  padding: 0.65rem 1rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.portfolio__table-row {
+  display: grid;
+  padding: 0.75rem 1rem;
+  font-size: 0.83rem;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
+  align-items: center;
+}
+
+.portfolio__table-row:last-child {
+  border-bottom: none;
+}
+
+.portfolio__table-row--holdings {
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+}
+
+.portfolio__table-row--listings {
+  grid-template-columns: 2fr 0.8fr 1fr 1fr 0.8fr 0.6fr;
+}
+
+.portfolio__table-row--history {
+  grid-template-columns: 0.6fr 1.8fr 0.7fr 1fr 1.2fr 0.8fr 0.6fr;
+}
+
+.portfolio__ticker {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  color: var(--accent);
+  margin-right: 0.4rem;
+}
+
+.portfolio__company {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.portfolio__status {
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+}
+
+.portfolio__status--live {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.portfolio__status--pending {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.portfolio__cancel-btn {
+  background: none;
+  border: 1px solid var(--error-border);
+  color: var(--error);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.portfolio__cancel-btn:hover {
+  background: var(--error-bg);
+}
+
+.portfolio__tx-type {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+}
+
+.portfolio__tx-type--buy {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.portfolio__tx-type--sell {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.portfolio__cert-link {
+  background: none;
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.portfolio__cert-link:hover {
+  background: var(--accent-dim);
+}
+
+.portfolio__empty {
+  text-align: center;
+  padding: 2.5rem 1rem;
+}
