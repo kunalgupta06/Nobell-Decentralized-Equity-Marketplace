@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useWallet } from "../context/WalletContext";
 import Navbar from "../components/Navbar";
 
-// Mock data — replace with API calls to GET /orders
+// Mock data — includes both primary (company) and secondary (investor resale) listings
 const MOCK_ORDERS = [
   {
     id: "ord_001",
@@ -13,6 +13,7 @@ const MOCK_ORDERS = [
     pricePerShare: 4200,
     seller: "0xA3f1...8c2D",
     listedAt: "2026-04-10T14:30:00Z",
+    type: "secondary",
     status: "live",
   },
   {
@@ -23,6 +24,7 @@ const MOCK_ORDERS = [
     pricePerShare: 1800,
     seller: "0x7B2e...1fA9",
     listedAt: "2026-04-09T09:15:00Z",
+    type: "primary",
     status: "live",
   },
   {
@@ -33,6 +35,7 @@ const MOCK_ORDERS = [
     pricePerShare: 12500,
     seller: "0xC9d4...3e7B",
     listedAt: "2026-04-11T08:00:00Z",
+    type: "primary",
     status: "live",
   },
   {
@@ -43,6 +46,7 @@ const MOCK_ORDERS = [
     pricePerShare: 4350,
     seller: "0xE1a8...6d0F",
     listedAt: "2026-04-08T16:45:00Z",
+    type: "secondary",
     status: "live",
   },
   {
@@ -53,6 +57,7 @@ const MOCK_ORDERS = [
     pricePerShare: 950,
     seller: "0x5Fc2...9aB1",
     listedAt: "2026-04-11T11:20:00Z",
+    type: "primary",
     status: "live",
   },
   {
@@ -63,6 +68,7 @@ const MOCK_ORDERS = [
     pricePerShare: 1750,
     seller: "0x3Dd7...4cE8",
     listedAt: "2026-04-07T13:00:00Z",
+    type: "secondary",
     status: "live",
   },
 ];
@@ -87,20 +93,23 @@ export default function Marketplace() {
   const { role } = useWallet();
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("recent");
+  const [filterType, setFilterType] = useState("all");
   const [viewMode, setViewMode] = useState("grid");
 
-  // Filter
-  const filtered = MOCK_ORDERS.filter(
+  let filtered = MOCK_ORDERS.filter(
     (o) =>
       o.company.toLowerCase().includes(search.toLowerCase()) ||
       o.ticker.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Sort
+  if (filterType !== "all") {
+    filtered = filtered.filter((o) => o.type === filterType);
+  }
+
   const sorted = [...filtered].sort((a, b) => {
     if (sortBy === "price-low") return a.pricePerShare - b.pricePerShare;
     if (sortBy === "price-high") return b.pricePerShare - a.pricePerShare;
-    return new Date(b.listedAt) - new Date(a.listedAt); // recent
+    return new Date(b.listedAt) - new Date(a.listedAt);
   });
 
   return (
@@ -108,7 +117,6 @@ export default function Marketplace() {
       <Navbar />
 
       <main className="marketplace">
-        {/* Header */}
         <div className="marketplace__header">
           <div>
             <h1 className="heading-lg">Marketplace</h1>
@@ -117,18 +125,15 @@ export default function Marketplace() {
             </p>
           </div>
 
-          {role === "startup" && (
-            <button
-              className="btn-primary"
-              style={{ width: "auto", padding: "0.65rem 1.25rem" }}
-              onClick={() => navigate("/create-listing")}
-            >
-              + List shares
-            </button>
-          )}
+          <button
+            className="btn-primary"
+            style={{ width: "auto", padding: "0.65rem 1.25rem" }}
+            onClick={() => navigate("/create-listing")}
+          >
+            {role === "startup" ? "+ List shares" : "+ Sell shares"}
+          </button>
         </div>
 
-        {/* Controls */}
         <div className="marketplace__controls">
           <div className="search-box">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
@@ -145,6 +150,16 @@ export default function Marketplace() {
           </div>
 
           <div className="marketplace__controls-right">
+            <select
+              className="sort-select"
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+            >
+              <option value="all">All listings</option>
+              <option value="primary">Primary (from company)</option>
+              <option value="secondary">Secondary (resale)</option>
+            </select>
+
             <select
               className="sort-select"
               value={sortBy}
@@ -181,7 +196,6 @@ export default function Marketplace() {
           </div>
         </div>
 
-        {/* Order list */}
         {sorted.length === 0 ? (
           <div className="marketplace__empty">
             <p className="text-body">No listings match your search.</p>
@@ -195,9 +209,12 @@ export default function Marketplace() {
                 onClick={() => navigate(`/order/${order.id}`)}
               >
                 <div className="order-card__top">
-                  <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
                     <span className="order-card__ticker">{order.ticker}</span>
                     <span className="order-card__company">{order.company}</span>
+                    <span className={`order-card__type order-card__type--${order.type}`}>
+                      {order.type === "primary" ? "Primary" : "Resale"}
+                    </span>
                   </div>
                   <span className="order-card__time">{timeAgo(order.listedAt)}</span>
                 </div>
@@ -231,8 +248,9 @@ export default function Marketplace() {
           </div>
         ) : (
           <div className="order-list">
-            <div className="order-list__header">
+            <div className="order-list__header" style={{ gridTemplateColumns: "2fr 0.7fr 1fr 1fr 1fr 0.75fr 0.6fr" }}>
               <span>Company</span>
+              <span>Type</span>
               <span>Price / share</span>
               <span>Available</span>
               <span>Total value</span>
@@ -243,11 +261,17 @@ export default function Marketplace() {
               <div
                 key={order.id}
                 className="order-list__row"
+                style={{ gridTemplateColumns: "2fr 0.7fr 1fr 1fr 1fr 0.75fr 0.6fr" }}
                 onClick={() => navigate(`/order/${order.id}`)}
               >
                 <span>
                   <strong className="order-list__ticker">{order.ticker}</strong>
                   <span className="order-list__company">{order.company}</span>
+                </span>
+                <span>
+                  <span className={`order-card__type order-card__type--${order.type}`}>
+                    {order.type === "primary" ? "Primary" : "Resale"}
+                  </span>
                 </span>
                 <span>{formatSats(order.pricePerShare)}</span>
                 <span>{order.sharesAvailable.toLocaleString()}</span>
