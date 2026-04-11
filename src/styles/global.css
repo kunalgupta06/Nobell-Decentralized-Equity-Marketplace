@@ -598,3 +598,198 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
   text-align: center;
   padding: 2.5rem 1rem;
 }
+/* --- Admin Panel --- */
+
+.admin {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.admin__queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin__card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1.25rem;
+  border-left: 3px solid var(--border-subtle);
+}
+
+.admin__card--auto {
+  border-left-color: #34d399;
+}
+
+.admin__card--review {
+  border-left-color: #fbbf24;
+}
+
+.admin__card--reject {
+  border-left-color: #f87171;
+}
+
+.admin__card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.85rem;
+}
+
+.admin__deviation {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: 6px;
+}
+
+.admin__deviation--auto {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.admin__deviation--review {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.admin__deviation--reject {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.admin__card-details {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin__detail-label {
+  font-size: 0.63rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.15rem;
+}
+
+.admin__detail-value {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.admin__auto-badge {
+  font-size: 0.72rem;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.06);
+  border: 1px solid rgba(52, 211, 153, 0.15);
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.75rem;
+  margin-bottom: 0.85rem;
+  text-align: center;
+}
+
+.admin__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.admin__btn {
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: none;
+}
+
+.admin__btn--approve {
+  background: rgba(52, 211, 153, 0.12);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.2);
+}
+
+.admin__btn--approve:hover {
+  background: rgba(52, 211, 153, 0.2);
+}
+
+.admin__btn--reject {
+  background: rgba(248, 113, 113, 0.08);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.15);
+}
+
+.admin__btn--reject:hover {
+  background: rgba(248, 113, 113, 0.15);
+}
+
+.admin__reject-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin__reject-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.admin__btn--cancel {
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.admin__btn--cancel:hover {
+  color: var(--text-secondary);
+  border-color: var(--border-hover);
+}
+
+.admin__btn--reject-confirm {
+  background: rgba(248, 113, 113, 0.12);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.2);
+}
+
+.admin__btn--reject-confirm:hover {
+  background: rgba(248, 113, 113, 0.2);
+}
+
+.admin__btn--reject-confirm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin__history-row {
+  grid-template-columns: 1.5fr 0.8fr 0.8fr 0.8fr 2fr 0.8fr;
+}
+
+.admin__decision {
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+}
+
+.admin__decision--auto-approved {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.admin__decision--approved {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.admin__decision--rejected {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.08);
+}
