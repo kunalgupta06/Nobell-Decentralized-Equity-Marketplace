@@ -675,7 +675,8 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-bottom: 0.15rem;
+  margin-bottom: 0.4rem;
+  display: block;
 }
 
 .admin__detail-value {
