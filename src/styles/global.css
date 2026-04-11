@@ -794,3 +794,86 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
   color: #f87171;
   background: rgba(248, 113, 113, 0.08);
 }
+/* --- Primary / Secondary tags --- */
+
+.order-card__type {
+  font-size: 0.6rem;
+  font-weight: 600;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.order-card__type--primary {
+  color: #818cf8;
+  background: rgba(129, 140, 248, 0.1);
+}
+
+.order-card__type--secondary {
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.08);
+}
+
+/* --- Sell button in portfolio --- */
+
+.portfolio__sell-btn {
+  background: none;
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.portfolio__sell-btn:hover {
+  background: var(--accent-dim);
+}
+
+/* --- Startup progress bar --- */
+
+.startup-progress {
+  margin-bottom: 1.5rem;
+}
+
+.startup-progress__bar {
+  height: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 0.35rem;
+}
+
+.startup-progress__fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #e8850f);
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.startup-progress__labels {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* --- Selectable asset cards for investor listing --- */
+
+.listing-asset-card--selectable {
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.listing-asset-card--selectable:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-surface-hover);
+}
+
+.listing-asset-card--selected {
+  border-color: rgba(247, 147, 26, 0.35);
+  background: var(--accent-dim);
+}
