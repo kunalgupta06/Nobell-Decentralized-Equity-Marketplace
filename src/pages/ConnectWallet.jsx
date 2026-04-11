@@ -5,16 +5,22 @@ import { WalletIcon, BitcoinIcon } from "../components/Icons";
 
 export default function ConnectWallet() {
   const navigate = useNavigate();
-  const { connect, connecting, error } = useWallet();
+  const { connect, connecting, error, setWallet } = useWallet();
 
   const handleSelect = async (adapter) => {
     const result = await connect(adapter);
     if (result) {
-      // TODO: ask backend if this wallet is already registered
-      // If yes → navigate("/marketplace")
-      // If new → navigate("/select-role")
       navigate("/select-role");
     }
+  };
+
+  const handleDemo = () => {
+    setWallet({
+      address: "0xDEMO71a2b3c4d5e6f7890abcDEF1234567890ab",
+      type: "demo",
+      raw: {},
+    });
+    navigate("/select-role");
   };
 
   return (
@@ -43,7 +49,7 @@ export default function ConnectWallet() {
           </p>
         </div>
 
-        {/* Wallet options — one per adapter in the registry */}
+        {/* Wallet options */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
           {walletRegistry.map((adapter) => (
             <button
@@ -68,8 +74,16 @@ export default function ConnectWallet() {
 
         {error && <p className="error-box">{error}</p>}
 
+        <div className="divider" />
+
+        {/* Demo mode */}
+        <button className="demo-btn" onClick={handleDemo}>
+          Enter demo mode
+          <span className="demo-btn__sub">No wallet needed — explore the UI</span>
+        </button>
+
         {/* Footer */}
-        <p className="text-small" style={{ textAlign: "center", marginTop: "1.5rem" }}>
+        <p className="text-small" style={{ textAlign: "center", marginTop: "1.25rem" }}>
           Powered by Bitcoin &amp; Taproot Assets
         </p>
       </div>
