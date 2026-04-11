@@ -144,3 +144,257 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
 .demo-btn { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.7rem 1rem; background: none; border: 1px dashed var(--border-hover); border-radius: var(--radius-md); color: var(--text-secondary); font-family: var(--font-body); font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.15s ease; }
 .demo-btn:hover { border-color: var(--accent-border); color: var(--text-primary); background: var(--bg-surface); }
 .demo-btn__sub { font-size: 0.7rem; font-weight: 400; color: var(--text-dim); }
+/* --- Buy flow --- */
+
+.buy-flow {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.buy-flow__back {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 1.25rem;
+  transition: color 0.15s ease;
+  display: block;
+}
+
+.buy-flow__back:hover {
+  color: var(--text-secondary);
+}
+
+.buy-flow__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.buy-flow__verified {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.08);
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(52, 211, 153, 0.15);
+}
+
+.buy-flow__price-row {
+  display: flex;
+  gap: 2rem;
+  margin-bottom: 0.25rem;
+}
+
+.buy-flow__label {
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.2rem;
+}
+
+.buy-flow__price {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.buy-flow__qty-section {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5rem;
+}
+
+.buy-flow__qty-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.buy-flow__qty-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: var(--font-body);
+}
+
+.buy-flow__qty-btn:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-hover);
+}
+
+.buy-flow__qty-input {
+  width: 80px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.buy-flow__total-box {
+  flex: 1;
+  text-align: right;
+}
+
+.buy-flow__total-value {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.buy-flow__payment-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.buy-flow__qr {
+  display: inline-flex;
+  padding: 0.5rem;
+  background: white;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+}
+
+.buy-flow__address-section {
+  margin-bottom: 1rem;
+}
+
+.buy-flow__address {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(247, 147, 26, 0.15);
+  word-break: break-all;
+  display: inline-block;
+  margin-top: 0.25rem;
+}
+
+.buy-flow__payment-details {
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.buy-flow__spinner {
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--border-subtle);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  margin: 0 auto;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.buy-flow__confirmations {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.buy-flow__conf-block {
+  text-align: center;
+  padding: 0.65rem 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  min-width: 80px;
+  transition: all 0.3s ease;
+}
+
+.buy-flow__conf-block--done {
+  background: rgba(52, 211, 153, 0.06);
+  border-color: rgba(52, 211, 153, 0.25);
+}
+
+.buy-flow__conf-num {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  margin-bottom: 0.15rem;
+  transition: color 0.3s ease;
+}
+
+.buy-flow__conf-block--done .buy-flow__conf-num {
+  color: #34d399;
+}
+
+.buy-flow__conf-label {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  transition: color 0.3s ease;
+}
+
+.buy-flow__conf-block--done .buy-flow__conf-label {
+  color: #34d399;
+}
+
+.buy-flow__success-icon {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+  color: #34d399;
+}
+
+.buy-flow__certificate {
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  text-align: left;
+  margin-top: 1rem;
+}
+
+.buy-flow__cert-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: var(--accent-dim);
+  border-bottom: 1px solid var(--accent-border);
+}
+
+.buy-flow__cert-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.buy-flow__cert-badge {
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--accent);
+  background: rgba(247, 147, 26, 0.12);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+}
