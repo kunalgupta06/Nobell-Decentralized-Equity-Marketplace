@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C /Users/kunalgupta/Downloads/ai-inspector-service log --oneline)"
+    ]
+  }
+}
