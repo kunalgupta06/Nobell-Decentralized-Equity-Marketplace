@@ -25,7 +25,6 @@
 - [Lightning Pipeline Deep Dive](#-lightning-pipeline-deep-dive)
 - [Security](#-security)
 - [Demo Walkthrough](#-demo-walkthrough)
-- [Team](#-team)
 - [Acknowledgments](#-acknowledgments)
 
 ---
@@ -539,13 +538,6 @@ GET  http://localhost:8001/loyalty/bc1q_kunal_investor       — Loyalty profile
 
 ---
 
-## 👥 Team
-
-| Name | Role | Contributions |
-|------|------|---------------|
-| **Kunal Gupta** | AI/ML Lead | AI Inspector, Lightning pipeline, Taproot engine, Merkle proofs, security, frontend integration |
-| **Nezha-Amine** | Backend Lead | MongoDB, auth (SIWE), Ethereum contracts, backend API |
-| **Frontend Team** | UI/UX | React marketplace, BuyFlow, Portfolio, Rewards pages |
 
 ---
 
