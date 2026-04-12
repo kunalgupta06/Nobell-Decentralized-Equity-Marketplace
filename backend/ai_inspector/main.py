@@ -1333,7 +1333,7 @@ async def health():
         "startups_loaded": len(startup_df),
         "peers_loaded": len(p2p_df),
         "llm_provider": LLM_PROVIDER,
-        "gemini_configured": bool(os.getenv("AIzaSyBWlWVTEsKylp0o8y1MX4hkcFtxPaszqt8")),
+        "gemini_configured": bool(os.getenv(" ")),
         "lightning_pipeline": "active",
         "taproot_assets": len(taproot_engine.assets),
         "taproot_merkle_root": taproot_engine.merkle_tree.root[:16] + "..." if taproot_engine.merkle_tree.root else None,
