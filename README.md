@@ -16,7 +16,7 @@
 - [The Problem](#-the-problem)
 - [Our Solution](#-our-solution)
 - [Lightning Pipeline Deep Dive](#-lightning-pipeline-deep-dive)
-- [AI Inspector Deep Dive](#-ai-inspector-deep-dive)
+- [Inspector Deep Dive](#-ai-inspector-deep-dive)
 - [API Reference](#-api-reference)
 - [Architecture](#-architecture)
 - [Tech Stack](#-tech-stack)
@@ -140,7 +140,7 @@ Anyone can verify a submarine swap certificate:
 <img width="1271" height="844" alt="Screenshot 2026-04-12 at 5 41 56 AM" src="https://github.com/user-attachments/assets/60680dac-10a6-422f-a7d8-7caeecafa22f" />
 
 
-## 🤖 AI Inspector Deep Dive
+## 🤖  Inspector Deep Dive
 
 ### Company Risk Scoring (12 Features)
 
@@ -245,6 +245,10 @@ Listing submitted
 | `GET` | `/security/status` | Security configuration |
 | `GET` | `/security/audit` | Request audit log |
 | `POST` | `/security/generate-key` | Generate new API key |
+
+
+<img width="1316" height="831" alt="Screenshot 2026-04-12 at 5 38 56 AM" src="https://github.com/user-attachments/assets/0b31c66c-6167-45ed-8cc0-b85b6ab9c526" />
+
 
 ### Backend API — Port 8001
 
