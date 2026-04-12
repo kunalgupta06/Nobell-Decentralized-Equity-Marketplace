@@ -78,6 +78,8 @@ Every listing is automatically analyzed by an AI-powered risk inspector before g
 2. **Taproot Assets** — Bitcoin-native tokenized equity with Sparse-Merkle Tree ownership
 3. **AI Inspector** — 12-feature risk scoring + Gemini AI explanations + Merkle proof verification
 
+<img width="1330" height="871" alt="Screenshot 2026-04-12 at 5 38 21 AM" src="https://github.com/user-attachments/assets/c6a89297-f47b-4579-ba08-2c3f4dfdf4fc" />
+
 ---
 ## ⚡ Lightning Pipeline Deep Dive
 
