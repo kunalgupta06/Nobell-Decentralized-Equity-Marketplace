@@ -15,14 +15,16 @@
 - [What is NoBell?](#-what-is-nobell)
 - [The Problem](#-the-problem)
 - [Our Solution](#-our-solution)
+- [Lightning Pipeline Deep Dive](#-lightning-pipeline-deep-dive)
+- [AI Inspector Deep Dive](#-ai-inspector-deep-dive)
+- [API Reference](#-api-reference)
 - [Architecture](#-architecture)
 - [Tech Stack](#-tech-stack)
 - [Features](#-features)
 - [Getting Started](#-getting-started)
-- [API Reference](#-api-reference)
+
 - [Database Schema](#-database-schema)
-- [AI Inspector Deep Dive](#-ai-inspector-deep-dive)
-- [Lightning Pipeline Deep Dive](#-lightning-pipeline-deep-dive)
+
 - [Security](#-security)
 - [Demo Walkthrough](#-demo-walkthrough)
 - [Acknowledgments](#-acknowledgments)
@@ -77,6 +79,191 @@ Every listing is automatically analyzed by an AI-powered risk inspector before g
 3. **AI Inspector** — 12-feature risk scoring + Gemini AI explanations + Merkle proof verification
 
 ---
+## ⚡ Lightning Pipeline Deep Dive
+
+### Submarine Swap — How It Works
+
+A submarine swap atomically exchanges Bitcoin (Lightning, off-chain) for Taproot Asset tokens (on-chain). Neither side can cheat because both are locked by the same HTLC hash.
+
+```
+                    SAME HASH LOCKS BOTH SIDES
+                    ┌────────────────────┐
+                    │  SHA256(preimage)   │
+                    │  = payment_hash     │
+                    └────────┬───────────┘
+                             │
+              ┌──────────────┴──────────────┐
+              │                             │
+    Lightning Side                  Taproot Side
+    (Buyer's BTC)                  (Seller's Tokens)
+              │                             │
+    Payment HELD                   Tokens LOCKED
+    by HTLC                       by same HTLC
+              │                             │
+              └──────────────┬──────────────┘
+                             │
+                    PREIMAGE REVEALED
+                    ┌────────────────────┐
+                    │ Both sides settle  │
+                    │ simultaneously     │
+                    └────────────────────┘
+```
+
+### 10-Stage Pipeline
+
+| Stage | Name | Duration | What Happens |
+|-------|------|----------|--------------|
+| 0 | Inspector Validation | <1ms | Risk score check, approve/reject |
+| 1 | Security Checks | <1ms | 6 layers verified |
+| 2 | HTLC Creation | <1ms | Single hash/preimage locks both sides |
+| 3 | Lightning Invoice | <1ms | Bolt11 invoice locked to HTLC hash |
+| 4 | Edge Node RFQ | <1ms | Price quote with 0.1-0.5% spread |
+| 5 | Payment Routing | 200-1000ms | 2-hop Lightning payment, HELD by HTLC |
+| 6 | Lightning Loop | 100-300ms | Off-chain → on-chain bridge |
+| 7 | Submarine Swap | 50-150ms | Preimage reveal = atomic settlement |
+| 8 | HTLC Verification | <1ms | SHA256(preimage) == payment_hash |
+| 9 | Certificate | <1ms | Full HTLC chain + atomic proof |
+
+**Total: ~500-1500ms per transaction. Average across 4 items: 908ms.**
+
+### Verifying a Certificate
+
+Anyone can verify a submarine swap certificate:
+
+1. **HTLC Check:** `SHA256(payment_preimage)` must equal `payment_hash`
+2. **Atomicity Check:** Both Lightning and Taproot sides reference the same `payment_hash`
+3. **Taproot Check:** `taproot_tx_hash` can be verified on the Bitcoin blockchain
+4. **Atomic Proof Check:** `SHA256(preimage:taproot_tx:amount_sats)` must match `atomic_proof`
+
+## 🤖 AI Inspector Deep Dive
+
+### Company Risk Scoring (12 Features)
+
+Each feature is normalized to 0-1 and weighted:
+
+| Feature | Weight | Scoring Logic |
+|---------|--------|---------------|
+| Runway Months | 18% | ≥18mo = 1.0, 12-18 = 0.7, 6-12 = 0.4, <6 = 0.1 |
+| Revenue Growth YoY | 15% | ≥100% = 1.0, 50-100 = 0.8, 0-50 = 0.5, negative = 0.2 |
+| Churn Rate | 12% | ≤2% = 1.0, 2-5% = 0.8, 5-10% = 0.5, >10% = 0.2 |
+| Gross Margin | 10% | ≥70% = 1.0, 50-70% = 0.7, 30-50% = 0.4, <30% = 0.2 |
+| Burn Efficiency | 10% | Cash/burn ratio scaled |
+| Lead Investor | 8% | Sequoia/a16z = 1.0, known VC = 0.7, angel = 0.4 |
+| Funding Efficiency | 7% | Valuation per dollar raised |
+| Team Strength | 5% | Team size and track record |
+| Customer Concentration | 5% | Revenue spread across customers |
+| NPS Score | 5% | Net Promoter Score |
+| Market Risk | 3% | External market conditions |
+| Regulatory Risk | 2% | Legal and compliance risk |
+
+**Final score = weighted sum × 100. Tiers: Low Risk (75+), Medium (60-74), Medium-High (45-59), High (<45).**
+
+### P2P Borrower Scoring (9 Features)
+
+| Feature | Weight |
+|---------|--------|
+| Credit Score | 22% |
+| Default Probability | 20% |
+| Debt-to-Income Ratio | 15% |
+| Employment Stability | 12% |
+| Income Level | 10% |
+| Collateral | 8% |
+| Payment History | 5% |
+| Identity Verification | 4% |
+| Income Verification | 4% |
+
+**Grades: A+ (80+), A (70-79), B (60-69), C (50-59), D (40-49), F (<40).**
+
+### Inspector Pipeline
+
+```
+Listing submitted
+    │
+    ├─ 1. Ownership verification (Merkle proof + certificate check)
+    ├─ 2. Risk scoring (12 or 9 weighted features)
+    ├─ 3. Price validation (risk-adjusted ceiling)
+    ├─ 4. Decision: approved / manual_review / rejected
+    └─ 5. Gemini AI generates natural language explanation
+```
+
+---
+
+
+
+## 📡 API Reference
+
+### AI Inspector — Port 8000
+
+#### Marketplace Data
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/data/startups` | Browse 50 startups with AI risk scores |
+| `GET` | `/data/startups/{id}` | Detailed startup analysis |
+| `GET` | `/data/peers` | Browse 50 P2P borrowers with AI scores |
+| `GET` | `/data/peers/{id}` | Detailed borrower analysis |
+| `GET` | `/data/stats` | Platform-wide risk statistics |
+
+#### Checkout & Transactions
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/checkout` | Multi-item cart checkout via submarine swap |
+| `POST` | `/transaction/buy` | Single item purchase |
+| `POST` | `/transaction/quote` | Get a price quote without executing |
+
+#### Risk Inspection
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/inspect/company` | Full company risk analysis |
+| `POST` | `/inspect/peer` | P2P borrower risk analysis |
+| `POST` | `/inspect/price` | Quick price validation |
+
+#### Taproot Assets
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/taproot/mint` | Mint new Taproot Asset tokens |
+| `POST` | `/taproot/transfer` | Transfer tokens between wallets |
+| `GET` | `/taproot/proof/{asset_id}/{address}` | Ownership proof with Merkle path |
+| `GET` | `/taproot/verify/{asset_id}/{address}/{quantity}` | Verify ownership |
+| `GET` | `/taproot/assets` | List all Taproot assets |
+
+#### Merkle Anchoring
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/merkle/anchor-batch` | Build tree, return root for Ethereum |
+| `POST` | `/merkle/verify` | Verify a certificate proof |
+| `GET` | `/merkle/batches` | List all anchored batches |
+
+#### Security
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/security/status` | Security configuration |
+| `GET` | `/security/audit` | Request audit log |
+| `POST` | `/security/generate-key` | Generate new API key |
+
+### Backend API — Port 8001
+
+#### Authentication
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/auth/nonce` | Generate SIWE nonce |
+| `POST` | `/auth/login` | SIWE login, returns JWT |
+| `POST` | `/auth/demo-login` | Demo mode (investor/startup/inspector) |
+
+#### Wallet
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/wallet/deposit` | Deposit USD |
+| `POST` | `/wallet/purchase` | Atomic buy (debit buyer, credit seller) |
+| `GET` | `/wallet/{address}` | Wallet balance |
+| `GET` | `/wallet/{address}/history` | Transaction history |
+
+#### Loyalty
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/loyalty/login?wallet=xxx` | Daily login + streak |
+| `GET` | `/loyalty/{wallet}` | Full loyalty profile |
+| `GET` | `/loyalty/board/top` | Leaderboard |
+
 
 ## 🏗 Architecture
 
@@ -246,79 +433,6 @@ Frontend runs at `http://localhost:5173`.
 
 ---
 
-## 📡 API Reference
-
-### AI Inspector — Port 8000
-
-#### Marketplace Data
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/data/startups` | Browse 50 startups with AI risk scores |
-| `GET` | `/data/startups/{id}` | Detailed startup analysis |
-| `GET` | `/data/peers` | Browse 50 P2P borrowers with AI scores |
-| `GET` | `/data/peers/{id}` | Detailed borrower analysis |
-| `GET` | `/data/stats` | Platform-wide risk statistics |
-
-#### Checkout & Transactions
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/checkout` | Multi-item cart checkout via submarine swap |
-| `POST` | `/transaction/buy` | Single item purchase |
-| `POST` | `/transaction/quote` | Get a price quote without executing |
-
-#### Risk Inspection
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/inspect/company` | Full company risk analysis |
-| `POST` | `/inspect/peer` | P2P borrower risk analysis |
-| `POST` | `/inspect/price` | Quick price validation |
-
-#### Taproot Assets
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/taproot/mint` | Mint new Taproot Asset tokens |
-| `POST` | `/taproot/transfer` | Transfer tokens between wallets |
-| `GET` | `/taproot/proof/{asset_id}/{address}` | Ownership proof with Merkle path |
-| `GET` | `/taproot/verify/{asset_id}/{address}/{quantity}` | Verify ownership |
-| `GET` | `/taproot/assets` | List all Taproot assets |
-
-#### Merkle Anchoring
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/merkle/anchor-batch` | Build tree, return root for Ethereum |
-| `POST` | `/merkle/verify` | Verify a certificate proof |
-| `GET` | `/merkle/batches` | List all anchored batches |
-
-#### Security
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/security/status` | Security configuration |
-| `GET` | `/security/audit` | Request audit log |
-| `POST` | `/security/generate-key` | Generate new API key |
-
-### Backend API — Port 8001
-
-#### Authentication
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/auth/nonce` | Generate SIWE nonce |
-| `POST` | `/auth/login` | SIWE login, returns JWT |
-| `POST` | `/auth/demo-login` | Demo mode (investor/startup/inspector) |
-
-#### Wallet
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/wallet/deposit` | Deposit USD |
-| `POST` | `/wallet/purchase` | Atomic buy (debit buyer, credit seller) |
-| `GET` | `/wallet/{address}` | Wallet balance |
-| `GET` | `/wallet/{address}/history` | Transaction history |
-
-#### Loyalty
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/loyalty/login?wallet=xxx` | Daily login + streak |
-| `GET` | `/loyalty/{wallet}` | Full loyalty profile |
-| `GET` | `/loyalty/board/top` | Leaderboard |
 
 ### Example: Checkout API Call
 
@@ -361,114 +475,6 @@ curl -X POST http://localhost:8000/checkout \
 
 ---
 
-## 🤖 AI Inspector Deep Dive
-
-### Company Risk Scoring (12 Features)
-
-Each feature is normalized to 0-1 and weighted:
-
-| Feature | Weight | Scoring Logic |
-|---------|--------|---------------|
-| Runway Months | 18% | ≥18mo = 1.0, 12-18 = 0.7, 6-12 = 0.4, <6 = 0.1 |
-| Revenue Growth YoY | 15% | ≥100% = 1.0, 50-100 = 0.8, 0-50 = 0.5, negative = 0.2 |
-| Churn Rate | 12% | ≤2% = 1.0, 2-5% = 0.8, 5-10% = 0.5, >10% = 0.2 |
-| Gross Margin | 10% | ≥70% = 1.0, 50-70% = 0.7, 30-50% = 0.4, <30% = 0.2 |
-| Burn Efficiency | 10% | Cash/burn ratio scaled |
-| Lead Investor | 8% | Sequoia/a16z = 1.0, known VC = 0.7, angel = 0.4 |
-| Funding Efficiency | 7% | Valuation per dollar raised |
-| Team Strength | 5% | Team size and track record |
-| Customer Concentration | 5% | Revenue spread across customers |
-| NPS Score | 5% | Net Promoter Score |
-| Market Risk | 3% | External market conditions |
-| Regulatory Risk | 2% | Legal and compliance risk |
-
-**Final score = weighted sum × 100. Tiers: Low Risk (75+), Medium (60-74), Medium-High (45-59), High (<45).**
-
-### P2P Borrower Scoring (9 Features)
-
-| Feature | Weight |
-|---------|--------|
-| Credit Score | 22% |
-| Default Probability | 20% |
-| Debt-to-Income Ratio | 15% |
-| Employment Stability | 12% |
-| Income Level | 10% |
-| Collateral | 8% |
-| Payment History | 5% |
-| Identity Verification | 4% |
-| Income Verification | 4% |
-
-**Grades: A+ (80+), A (70-79), B (60-69), C (50-59), D (40-49), F (<40).**
-
-### Inspector Pipeline
-
-```
-Listing submitted
-    │
-    ├─ 1. Ownership verification (Merkle proof + certificate check)
-    ├─ 2. Risk scoring (12 or 9 weighted features)
-    ├─ 3. Price validation (risk-adjusted ceiling)
-    ├─ 4. Decision: approved / manual_review / rejected
-    └─ 5. Gemini AI generates natural language explanation
-```
-
----
-
-## ⚡ Lightning Pipeline Deep Dive
-
-### Submarine Swap — How It Works
-
-A submarine swap atomically exchanges Bitcoin (Lightning, off-chain) for Taproot Asset tokens (on-chain). Neither side can cheat because both are locked by the same HTLC hash.
-
-```
-                    SAME HASH LOCKS BOTH SIDES
-                    ┌────────────────────┐
-                    │  SHA256(preimage)   │
-                    │  = payment_hash     │
-                    └────────┬───────────┘
-                             │
-              ┌──────────────┴──────────────┐
-              │                             │
-    Lightning Side                  Taproot Side
-    (Buyer's BTC)                  (Seller's Tokens)
-              │                             │
-    Payment HELD                   Tokens LOCKED
-    by HTLC                       by same HTLC
-              │                             │
-              └──────────────┬──────────────┘
-                             │
-                    PREIMAGE REVEALED
-                    ┌────────────────────┐
-                    │ Both sides settle  │
-                    │ simultaneously     │
-                    └────────────────────┘
-```
-
-### 10-Stage Pipeline
-
-| Stage | Name | Duration | What Happens |
-|-------|------|----------|--------------|
-| 0 | Inspector Validation | <1ms | Risk score check, approve/reject |
-| 1 | Security Checks | <1ms | 6 layers verified |
-| 2 | HTLC Creation | <1ms | Single hash/preimage locks both sides |
-| 3 | Lightning Invoice | <1ms | Bolt11 invoice locked to HTLC hash |
-| 4 | Edge Node RFQ | <1ms | Price quote with 0.1-0.5% spread |
-| 5 | Payment Routing | 200-1000ms | 2-hop Lightning payment, HELD by HTLC |
-| 6 | Lightning Loop | 100-300ms | Off-chain → on-chain bridge |
-| 7 | Submarine Swap | 50-150ms | Preimage reveal = atomic settlement |
-| 8 | HTLC Verification | <1ms | SHA256(preimage) == payment_hash |
-| 9 | Certificate | <1ms | Full HTLC chain + atomic proof |
-
-**Total: ~500-1500ms per transaction. Average across 4 items: 908ms.**
-
-### Verifying a Certificate
-
-Anyone can verify a submarine swap certificate:
-
-1. **HTLC Check:** `SHA256(payment_preimage)` must equal `payment_hash`
-2. **Atomicity Check:** Both Lightning and Taproot sides reference the same `payment_hash`
-3. **Taproot Check:** `taproot_tx_hash` can be verified on the Bitcoin blockchain
-4. **Atomic Proof Check:** `SHA256(preimage:taproot_tx:amount_sats)` must match `atomic_proof`
 
 ---
 
