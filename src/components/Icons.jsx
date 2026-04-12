@@ -60,19 +60,20 @@ export function BuildingIcon({ size = 32 }) {
   );
 }
 
-export function BitcoinIcon({ size = 40 }) {
+export function NoBellLogo({ size = 40 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" fill="none">
-      <rect width="40" height="40" rx="8" fill="#F7931A" />
-      <path
-        d="M27.5 17.2c.3-2.1-1.3-3.2-3.4-3.9l.7-2.8-1.7-.4-.7 2.7c-.4-.1-.9-.2-1.4-.3l.7-2.8-1.7-.4-.7 2.8c-.4-.1-.7-.2-1-.2l-2.4-.6-.5 1.8s1.3.3 1.2.3c.7.2.8.6.8 1l-.8 3.2c0 .1.1.1.1.1l-.1 0-1.1 4.5c-.1.2-.3.6-.8.4 0 0-1.2-.3-1.2-.3l-.8 2 2.2.6c.4.1.8.2 1.2.3l-.7 2.8 1.7.4.7-2.8c.5.1.9.2 1.4.3l-.7 2.8 1.7.4.7-2.8c3 .6 5.2.3 6.1-2.4.8-2.1 0-3.3-1.6-4.1 1.1-.3 2-1 2.2-2.6zm-3.9 5.5c-.5 2.1-4.2 1-5.4.7l1-3.9c1.2.3 5 .9 4.4 3.2zm.6-5.5c-.5 1.9-3.5.9-4.5.7l.9-3.5c1 .2 4.2.7 3.6 2.8z"
-        fill="white"
-      />
+    <svg width={size} height={size} viewBox="0 0 120 120" fill="none">
+      <polygon points="60,10 107,32 107,88 60,110 13,88 13,32" fill="#08080d" stroke="#F7931A" strokeWidth="2"/>
+      <path d="M 32 78 L 32 42 L 52 78 L 52 42" stroke="#eaeaea" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+      <path d="M 64 78 L 64 42 L 80 42 Q 90 42 90 52 Q 90 60 80 60 L 64 60 L 82 60 Q 92 60 92 70 Q 92 78 82 78 Z" stroke="#eaeaea" strokeWidth="3" strokeLinejoin="round" fill="none"/>
     </svg>
   );
 }
 
-// Map adapter icon string → component
+export function BitcoinIcon({ size = 40 }) {
+  return <NoBellLogo size={size} />;
+}
+
 const iconMap = {
   metamask: MetaMaskIcon,
   lightning: LightningIcon,
