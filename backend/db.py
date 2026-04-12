@@ -36,6 +36,10 @@ async def init_db() -> None:
     from models.user import User
     from models.nonce import Nonce
 
-    _client = AsyncIOMotorClient(settings.MONGODB_URL, maxPoolSize=10)
+    _client = AsyncIOMotorClient(
+        settings.MONGODB_URL,
+        maxPoolSize=10,
+        serverSelectionTimeoutMS=5000,
+    )
     db = _client[settings.MONGODB_DB]
     await init_beanie(database=db, document_models=[User, Nonce])

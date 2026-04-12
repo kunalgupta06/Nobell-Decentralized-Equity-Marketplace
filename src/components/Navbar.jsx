@@ -5,7 +5,7 @@ import { BitcoinIcon, LightningIcon, MetaMaskIcon } from "./Icons";
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { wallet, role, disconnect } = useWallet();
+  const { wallet, role, isDemo, disconnect } = useWallet();
 
   if (!wallet) return null;
 
@@ -45,12 +45,13 @@ export default function Navbar() {
         </div>
 
         <div className="navbar__wallet">
+          {isDemo && <span style={{ fontSize: "0.65rem", color: "var(--accent)", marginRight: "0.4rem" }}>(demo)</span>}
           <div className="navbar__wallet-icon">
             {wallet.type === "evm" ? <MetaMaskIcon size={16} /> : <LightningIcon size={16} />}
           </div>
           <span className="navbar__address">{truncated}</span>
           <button className="navbar__disconnect" onClick={handleDisconnect}>
-            ✕
+            {"\u2715"}
           </button>
         </div>
       </div>

@@ -1,113 +1,38 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWallet } from "../context/WalletContext";
+import { fetchListings } from "../services/api";
 import Navbar from "../components/Navbar";
 
-// Mock data with AI inspector fields
 const MOCK_ORDERS = [
-  {
-    id: "ord_001",
-    company: "Supamoto Inc.",
-    ticker: "SUPA",
-    sector: "InsurTech",
-    description: "AI-powered insurance platform for emerging markets.",
-    sharesAvailable: 150,
-    pricePerShare: 4200,
-    seller: "0xA3f1...8c2D",
-    listedAt: "2026-04-10T14:30:00Z",
-    type: "secondary",
-    riskScore: 81,
-    riskTier: "Low Risk",
-    recommendation: "Strong Buy",
-    verification: "full",
-    flags: [],
-  },
-  {
-    id: "ord_002",
-    company: "NexGen Robotics",
-    ticker: "NXGN",
-    sector: "Robotics",
-    description: "Industrial automation and warehouse robotics solutions.",
-    sharesAvailable: 500,
-    pricePerShare: 1800,
-    seller: "0x7B2e...1fA9",
-    listedAt: "2026-04-09T09:15:00Z",
-    type: "primary",
-    riskScore: 67,
-    riskTier: "Medium Risk",
-    recommendation: "Buy",
-    verification: "full",
-    flags: [],
-  },
-  {
-    id: "ord_003",
-    company: "SolarMint Energy",
-    ticker: "SLRM",
-    sector: "Clean Energy",
-    description: "Decentralized solar energy trading and tokenization.",
-    sharesAvailable: 75,
-    pricePerShare: 12500,
-    seller: "0xC9d4...3e7B",
-    listedAt: "2026-04-11T08:00:00Z",
-    type: "primary",
-    riskScore: 52,
-    riskTier: "Medium-High",
-    recommendation: "Hold",
-    verification: "certificate_only",
-    flags: ["Elevated price (+56%)"],
-  },
-  {
-    id: "ord_004",
-    company: "Supamoto Inc.",
-    ticker: "SUPA",
-    sector: "InsurTech",
-    description: "AI-powered insurance platform for emerging markets.",
-    sharesAvailable: 300,
-    pricePerShare: 4350,
-    seller: "0xE1a8...6d0F",
-    listedAt: "2026-04-08T16:45:00Z",
-    type: "secondary",
-    riskScore: 81,
-    riskTier: "Low Risk",
-    recommendation: "Strong Buy",
-    verification: "full",
-    flags: [],
-  },
-  {
-    id: "ord_005",
-    company: "DataWeave AI",
-    ticker: "DWAI",
-    sector: "AI / Machine Learning",
-    description: "Enterprise data pipeline automation powered by LLMs.",
-    sharesAvailable: 1000,
-    pricePerShare: 950,
-    seller: "0x5Fc2...9aB1",
-    listedAt: "2026-04-11T11:20:00Z",
-    type: "primary",
-    riskScore: 74,
-    riskTier: "Medium Risk",
-    recommendation: "Buy",
-    verification: "full",
-    flags: [],
-  },
-  {
-    id: "ord_006",
-    company: "NexGen Robotics",
-    ticker: "NXGN",
-    sector: "Robotics",
-    description: "Industrial automation and warehouse robotics solutions.",
-    sharesAvailable: 200,
-    pricePerShare: 1750,
-    seller: "0x3Dd7...4cE8",
-    listedAt: "2026-04-07T13:00:00Z",
-    type: "secondary",
-    riskScore: 67,
-    riskTier: "Medium Risk",
-    recommendation: "Buy",
-    verification: "merkle_only",
-    flags: [],
-  },
+  { id: "ord_001", company: "Supamoto Inc.", ticker: "SUPA", sector: "InsurTech", description: "AI-powered insurance platform for emerging markets.", sharesAvailable: 150, pricePerShare: 4200, seller: "0xA3f1...8c2D", listedAt: "2026-04-10T14:30:00Z", type: "secondary", riskScore: 81, riskTier: "Low Risk", verification: "full", flags: [] },
+  { id: "ord_002", company: "NexGen Robotics", ticker: "NXGN", sector: "Robotics", description: "Industrial automation and warehouse robotics solutions.", sharesAvailable: 500, pricePerShare: 1800, seller: "0x7B2e...1fA9", listedAt: "2026-04-09T09:15:00Z", type: "primary", riskScore: 67, riskTier: "Medium Risk", verification: "full", flags: [] },
+  { id: "ord_003", company: "SolarMint Energy", ticker: "SLRM", sector: "Clean Energy", description: "Decentralized solar energy trading and tokenization.", sharesAvailable: 75, pricePerShare: 12500, seller: "0xC9d4...3e7B", listedAt: "2026-04-11T08:00:00Z", type: "primary", riskScore: 52, riskTier: "Medium-High", verification: "certificate_only", flags: ["Elevated price (+56%)"] },
+  { id: "ord_004", company: "Supamoto Inc.", ticker: "SUPA", sector: "InsurTech", description: "AI-powered insurance platform for emerging markets.", sharesAvailable: 300, pricePerShare: 4350, seller: "0xE1a8...6d0F", listedAt: "2026-04-08T16:45:00Z", type: "secondary", riskScore: 81, riskTier: "Low Risk", verification: "full", flags: [] },
+  { id: "ord_005", company: "DataWeave AI", ticker: "DWAI", sector: "AI / Machine Learning", description: "Enterprise data pipeline automation powered by LLMs.", sharesAvailable: 1000, pricePerShare: 950, seller: "0x5Fc2...9aB1", listedAt: "2026-04-11T11:20:00Z", type: "primary", riskScore: 74, riskTier: "Medium Risk", verification: "full", flags: [] },
+  { id: "ord_006", company: "NexGen Robotics", ticker: "NXGN", sector: "Robotics", description: "Industrial automation and warehouse robotics solutions.", sharesAvailable: 200, pricePerShare: 1750, seller: "0x3Dd7...4cE8", listedAt: "2026-04-07T13:00:00Z", type: "secondary", riskScore: 67, riskTier: "Medium Risk", verification: "merkle_only", flags: [] },
 ];
+
+function normalizeBackendListing(l) {
+  return {
+    id: l._id || l.id,
+    company: l.company_name || l.company || "Unknown",
+    ticker: l.ticker || "???",
+    sector: l.sector || "",
+    description: l.description || "",
+    sharesAvailable: l.amount ?? 0,
+    pricePerShare: l.price_per_share_sats ?? 0,
+    seller: l.seller_wallet ? l.seller_wallet.slice(0, 6) + "..." + l.seller_wallet.slice(-4) : "?",
+    sellerFull: l.seller_wallet || "",
+    listedAt: l.created_at || new Date().toISOString(),
+    type: l.listing_type || "primary",
+    riskScore: l.risk_score?.score ?? 0,
+    riskTier: l.risk_score?.rationale ?? "",
+    verification: l.merkle_root ? "full" : l.certificate_ipfs_uri ? "certificate_only" : "none",
+    flags: [],
+    status: l.status,
+  };
+}
 
 function formatSats(sats) {
   if (sats >= 1000000) return (sats / 1000000).toFixed(2) + "M sats";
@@ -120,8 +45,7 @@ function timeAgo(dateStr) {
   const hours = Math.floor(diff / 3600000);
   if (hours < 1) return "Just now";
   if (hours < 24) return hours + "h ago";
-  const days = Math.floor(hours / 24);
-  return days + "d ago";
+  return Math.floor(hours / 24) + "d ago";
 }
 
 function getRiskClass(score) {
@@ -144,17 +68,35 @@ export default function Marketplace() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("recent");
   const [filterType, setFilterType] = useState("all");
+  const [orders, setOrders] = useState(MOCK_ORDERS);
+  const [usingMock, setUsingMock] = useState(true);
+  const [loading, setLoading] = useState(true);
 
-  let filtered = MOCK_ORDERS.filter(
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetchListings({ status: "active" })
+      .then((data) => {
+        if (cancelled) return;
+        const listings = Array.isArray(data) ? data : data.listings || data;
+        if (Array.isArray(listings) && listings.length > 0) {
+          setOrders(listings.map(normalizeBackendListing));
+          setUsingMock(false);
+        }
+      })
+      .catch(() => { /* keep mock data */ })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  let filtered = orders.filter(
     (o) =>
       o.company.toLowerCase().includes(search.toLowerCase()) ||
       o.ticker.toLowerCase().includes(search.toLowerCase()) ||
-      o.sector.toLowerCase().includes(search.toLowerCase())
+      (o.sector || "").toLowerCase().includes(search.toLowerCase())
   );
 
-  if (filterType !== "all") {
-    filtered = filtered.filter((o) => o.type === filterType);
-  }
+  if (filterType !== "all") filtered = filtered.filter((o) => o.type === filterType);
 
   const sorted = [...filtered].sort((a, b) => {
     if (sortBy === "price-low") return a.pricePerShare - b.pricePerShare;
@@ -172,7 +114,8 @@ export default function Marketplace() {
           <div>
             <h1 className="heading-lg">Marketplace</h1>
             <p className="text-body" style={{ marginTop: "0.25rem" }}>
-              {sorted.length} active listing{sorted.length !== 1 ? "s" : ""}
+              {loading ? "Loading..." : `${sorted.length} active listing${sorted.length !== 1 ? "s" : ""}`}
+              {usingMock && !loading && <span className="text-small" style={{ marginLeft: "0.5rem", opacity: 0.5 }}>(demo data)</span>}
             </p>
           </div>
 
@@ -201,21 +144,13 @@ export default function Marketplace() {
           </div>
 
           <div className="marketplace__controls-right">
-            <select
-              className="sort-select"
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-            >
+            <select className="sort-select" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
               <option value="all">All listings</option>
               <option value="primary">Primary (from company)</option>
               <option value="secondary">Secondary (resale)</option>
             </select>
 
-            <select
-              className="sort-select"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-            >
+            <select className="sort-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
               <option value="recent">Recently listed</option>
               <option value="price-low">Price: low to high</option>
               <option value="price-high">Price: high to low</option>
@@ -232,13 +167,8 @@ export default function Marketplace() {
           <div className="order-grid">
             {sorted.map((order) => {
               const riskClass = getRiskClass(order.riskScore);
-
               return (
-                <div
-                  key={order.id}
-                  className="order-card"
-                  onClick={() => navigate(`/order/${order.id}`)}
-                >
+                <div key={order.id} className="order-card" onClick={() => navigate(`/order/${order.id}`)}>
                   <div className="order-card__top">
                     <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
                       <span className="order-card__ticker">{order.ticker}</span>
@@ -262,7 +192,7 @@ export default function Marketplace() {
                       <span className="order-card__risk-label">{order.riskTier}</span>
                     </div>
                     <div className={`order-card__verification order-card__verification--${order.verification}`}>
-                      {order.verification === "full" ? "✓ " : ""}{getVerificationLabel(order.verification)}
+                      {order.verification === "full" ? "\u2713 " : ""}{getVerificationLabel(order.verification)}
                     </div>
                   </div>
 
@@ -292,7 +222,7 @@ export default function Marketplace() {
 
                   <div className="order-card__footer">
                     <span className="order-card__seller text-mono">{order.seller}</span>
-                    {role === "investor" ? (
+                    {role === "individual" || role === "investor" ? (
                       <button className="order-card__action order-card__action--buy">Buy</button>
                     ) : (
                       <span className="order-card__status">Live</span>

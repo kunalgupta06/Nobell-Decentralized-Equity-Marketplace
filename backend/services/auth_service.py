@@ -4,6 +4,7 @@ from typing import Optional
 
 from jose import jwt, JWTError
 from siwe import SiweMessage
+from web3 import Web3
 
 from config import settings
 from models.nonce import Nonce
@@ -24,13 +25,14 @@ async def generate_nonce(address: str) -> tuple[str, str]:
     Creates a nonce, persists it for the address, and returns (nonce, siwe_message).
     Upserts so repeated /nonce calls for the same address reset the nonce.
     """
-    address = address.lower()
+    addr_lower = address.lower()
+    addr_checksum = Web3.to_checksum_address(addr_lower)
     nonce = secrets.token_hex(16)
     now_iso = datetime.now(timezone.utc).isoformat()
 
     siwe_message = (
         f"localhost:8000 wants you to sign in with your Ethereum account:\n"
-        f"{address}\n\n"
+        f"{addr_checksum}\n\n"
         f"Sign in to NoBell.\n\n"
         f"URI: http://localhost:8000\n"
         f"Version: 1\n"
@@ -39,10 +41,9 @@ async def generate_nonce(address: str) -> tuple[str, str]:
         f"Issued At: {now_iso}"
     )
 
-    # Atomic upsert via raw Motor — one nonce per address, reset on re-request
     await Nonce.get_motor_collection().find_one_and_update(
-        {"wallet_address": address},
-        {"$set": {"wallet_address": address, "nonce": nonce, "created_at": datetime.utcnow()}},
+        {"wallet_address": addr_lower},
+        {"$set": {"wallet_address": addr_lower, "nonce": nonce, "created_at": datetime.utcnow()}},
         upsert=True,
     )
 
