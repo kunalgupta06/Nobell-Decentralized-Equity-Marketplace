@@ -15,6 +15,7 @@ export default function Navbar() {
     { label: "Marketplace", path: "/marketplace" },
     { label: "Portfolio", path: "/portfolio" },
     { label: role === "startup" ? "List Shares" : "Sell Shares", path: "/create-listing" },
+    { label: "Rewards", path: "/rewards" },
     { label: "Admin", path: "/admin" },
   ];
 
