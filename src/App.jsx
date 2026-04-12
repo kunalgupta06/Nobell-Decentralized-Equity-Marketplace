@@ -7,6 +7,7 @@ import CreateListing from "./pages/CreateListing";
 import BuyFlow from "./pages/BuyFlow";
 import Portfolio from "./pages/Portfolio";
 import AdminPanel from "./pages/AdminPanel";
+import Rewards from "./pages/Rewards";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/order/:orderId" element={<BuyFlow />} />
           <Route path="/portfolio" element={<Portfolio />} />
           <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/rewards" element={<Rewards />} />
         </Routes>
       </BrowserRouter>
     </WalletProvider>

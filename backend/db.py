@@ -27,6 +27,7 @@ async def init_db() -> None:
         settings.MONGODB_URL,
         maxPoolSize=10,
         tlsCAFile=certifi.where(),
+        serverSelectionTimeoutMS=5000,
     )
     db = _client[settings.MONGODB_DB]
     await init_beanie(database=db, document_models=[User, Nonce])

@@ -8,6 +8,11 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+contracts/node_modules/
+contracts/artifacts/
+contracts/cache/
+contracts/.env
+__pycache__/
 dist
 dist-ssr
 *.local

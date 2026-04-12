@@ -1,26 +1,30 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWallet } from "../context/WalletContext";
-import walletRegistry from "../wallets";
 import { WalletIcon, BitcoinIcon } from "../components/Icons";
 
 export default function ConnectWallet() {
   const navigate = useNavigate();
-  const { connect, connecting, error, setWallet } = useWallet();
+  const { wallet, user, connectMetaMask, connectDemo, connecting, error, setError } = useWallet();
 
-  const handleSelect = async (adapter) => {
-    const result = await connect(adapter);
-    if (result) {
-      navigate("/select-role");
+  useEffect(() => {
+    if (wallet && user) {
+      navigate(user.role ? "/marketplace" : "/select-role");
+    }
+  }, [wallet, user, navigate]);
+
+  const handleMetaMask = async () => {
+    const u = await connectMetaMask();
+    if (u) {
+      navigate(u.role ? "/marketplace" : "/select-role");
     }
   };
 
-  const handleDemo = () => {
-    setWallet({
-      address: "0xDEMO71a2b3c4d5e6f7890abcDEF1234567890ab",
-      type: "demo",
-      raw: {},
-    });
-    navigate("/select-role");
+  const handleDemo = async () => {
+    const u = await connectDemo("individual");
+    if (u) {
+      navigate(u.role ? "/marketplace" : "/select-role");
+    }
   };
 
   return (
@@ -28,7 +32,6 @@ export default function ConnectWallet() {
       <div className="page-grid-bg" />
 
       <div className="card card--narrow">
-        {/* Branding */}
         <div style={{ textAlign: "center", marginBottom: "1.25rem" }}>
           <div style={{ display: "inline-flex", marginBottom: "0.6rem" }}>
             <BitcoinIcon size={38} />
@@ -41,7 +44,6 @@ export default function ConnectWallet() {
 
         <div className="divider" />
 
-        {/* Heading */}
         <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
           <h2 className="heading-md">Connect your wallet</h2>
           <p className="text-body" style={{ marginTop: "0.35rem" }}>
@@ -49,40 +51,42 @@ export default function ConnectWallet() {
           </p>
         </div>
 
-        {/* Wallet options */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-          {walletRegistry.map((adapter) => (
-            <button
-              key={adapter.id}
-              className="wallet-option"
-              disabled={connecting}
-              onClick={() => handleSelect(adapter)}
-            >
-              <div className="wallet-option__icon">
-                <WalletIcon name={adapter.icon} size={22} />
-              </div>
-              <div className="wallet-option__info">
-                <div className="wallet-option__name">{adapter.name}</div>
-                <div className="wallet-option__tag">
-                  {adapter.type === "evm" ? "EVM · Browser extension" : "Lightning · WebLN"}
-                </div>
-              </div>
-              <div className="wallet-option__arrow">›</div>
-            </button>
-          ))}
+          <button
+            className="wallet-option"
+            disabled={connecting}
+            onClick={handleMetaMask}
+          >
+            <div className="wallet-option__icon">
+              <WalletIcon name="metamask" size={22} />
+            </div>
+            <div className="wallet-option__info">
+              <div className="wallet-option__name">MetaMask</div>
+              <div className="wallet-option__tag">EVM - Browser extension</div>
+            </div>
+            <div className="wallet-option__arrow">{connecting ? "..." : ">"}</div>
+          </button>
         </div>
 
         {error && <p className="error-box">{error}</p>}
 
         <div className="divider" />
 
-        {/* Demo mode */}
-        <button className="demo-btn" onClick={handleDemo}>
-          Enter demo mode
-          <span className="demo-btn__sub">No wallet needed — explore the UI</span>
-        </button>
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+          <button className="demo-btn" onClick={() => connectDemo("individual").then((u) => u && navigate(u.role ? "/marketplace" : "/select-role"))} disabled={connecting}>
+            Demo as Investor
+            <span className="demo-btn__sub">Buy and sell tokenized equity</span>
+          </button>
+          <button className="demo-btn" onClick={() => connectDemo("startup").then((u) => u && navigate(u.role ? "/marketplace" : "/select-role"))} disabled={connecting}>
+            Demo as Startup
+            <span className="demo-btn__sub">List shares for funding</span>
+          </button>
+          <button className="demo-btn" onClick={() => connectDemo("inspector").then((u) => u && navigate(u.role ? "/admin" : "/select-role"))} disabled={connecting}>
+            Demo as Inspector
+            <span className="demo-btn__sub">Review and approve listings</span>
+          </button>
+        </div>
 
-        {/* Footer */}
         <p className="text-small" style={{ textAlign: "center", marginTop: "1.25rem" }}>
           Powered by Bitcoin &amp; Taproot Assets
         </p>

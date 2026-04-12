@@ -1,39 +1,35 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWallet } from "../context/WalletContext";
 import { ShieldIcon, BuildingIcon, CheckIcon } from "../components/Icons";
 
 const SECTORS = [
-  "AI / Machine Learning",
-  "Fintech",
-  "Healthcare",
-  "Clean Energy",
-  "Robotics",
-  "SaaS",
-  "Biotech",
-  "InsurTech",
-  "Web3 / Crypto",
-  "E-Commerce",
-  "EdTech",
-  "Other",
+  "AI / Machine Learning", "Fintech", "Healthcare", "Clean Energy",
+  "Robotics", "SaaS", "Biotech", "InsurTech", "Web3 / Crypto",
+  "E-Commerce", "EdTech", "Other",
 ];
 
 export default function SelectRole() {
   const navigate = useNavigate();
-  const { wallet, completeOnboarding, disconnect } = useWallet();
+  const { wallet, user, role, register, disconnect } = useWallet();
   const [selectedRole, setSelectedRole] = useState(null);
   const [companyName, setCompanyName] = useState("");
   const [ticker, setTicker] = useState("");
   const [sector, setSector] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  if (!wallet) {
-    navigate("/");
-    return null;
-  }
+  useEffect(() => {
+    if (!wallet) navigate("/");
+    else if (role) navigate("/marketplace");
+  }, [wallet, role, navigate]);
+
+  if (!wallet) return null;
 
   const truncated = wallet.address.slice(0, 6) + "..." + wallet.address.slice(-4);
+
+  const backendRole = selectedRole === "investor" ? "individual" : selectedRole;
 
   const canSubmit =
     selectedRole &&
@@ -44,21 +40,19 @@ export default function SelectRole() {
   const handleContinue = async () => {
     if (!canSubmit) return;
     setSubmitting(true);
+    setError("");
 
-    const profileData =
-      selectedRole === "startup"
-        ? {
-            companyName: companyName.trim(),
-            ticker: ticker.trim(),
-            sector,
-            description: description.trim(),
-          }
-        : {};
+    const displayName =
+      selectedRole === "startup" ? companyName.trim() : undefined;
 
-    completeOnboarding(selectedRole, profileData);
+    const result = await register(backendRole, displayName);
+    setSubmitting(false);
 
-    await new Promise((r) => setTimeout(r, 400));
-    navigate("/marketplace");
+    if (result) {
+      navigate("/marketplace");
+    } else {
+      setError("Registration failed. Please try again.");
+    }
   };
 
   const handleDisconnect = () => {
@@ -112,62 +106,34 @@ export default function SelectRole() {
           <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: "0.65rem", marginBottom: "1.25rem" }}>
             <div className="field">
               <label className="field__label">Company name</label>
-              <input
-                type="text"
-                className="field__input"
-                placeholder="e.g. Supamoto Inc."
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-              />
+              <input type="text" className="field__input" placeholder="e.g. Supamoto Inc." value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
             </div>
             <div className="field">
               <label className="field__label">Ticker symbol</label>
-              <input
-                type="text"
-                className="field__input"
-                placeholder="e.g. SUPA"
-                value={ticker}
-                onChange={(e) => setTicker(e.target.value.toUpperCase())}
-                maxLength={6}
-              />
+              <input type="text" className="field__input" placeholder="e.g. SUPA" value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} maxLength={6} />
             </div>
             <div className="field">
               <label className="field__label">Sector</label>
-              <select
-                className="field__input"
-                value={sector}
-                onChange={(e) => setSector(e.target.value)}
-              >
+              <select className="field__input" value={sector} onChange={(e) => setSector(e.target.value)}>
                 <option value="">Select a sector...</option>
-                {SECTORS.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
+                {SECTORS.map((s) => (<option key={s} value={s}>{s}</option>))}
               </select>
             </div>
             <div className="field">
               <label className="field__label">Short description (optional)</label>
-              <input
-                type="text"
-                className="field__input"
-                placeholder="e.g. AI-powered insurance platform backed by Sequoia"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                maxLength={120}
-              />
+              <input type="text" className="field__input" placeholder="e.g. AI-powered insurance platform backed by Sequoia" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={120} />
             </div>
           </div>
         )}
 
-        <button
-          className="btn-primary"
-          disabled={!canSubmit}
-          onClick={handleContinue}
-        >
+        {error && <p className="error-box">{error}</p>}
+
+        <button className="btn-primary" disabled={!canSubmit} onClick={handleContinue}>
           {submitting ? "Setting up..." : "Continue to marketplace"}
         </button>
 
         <button className="btn-ghost" onClick={handleDisconnect}>
-          ← Disconnect &amp; go back
+          &larr; Disconnect &amp; go back
         </button>
       </div>
     </div>
