@@ -29,6 +29,16 @@ from models.peer_scorer import score_peer, batch_score_peers
 from services.inspector import inspect_company, inspect_peer
 from services.price_validator import validate_price, validate_batch_prices
 from services.explainer import generate_explanation
+from services.security import (
+    security_router,
+    rate_limit_middleware,
+    log_audit,
+    secure_response,
+    get_security_status,
+)
+from fastapi import Request
+
+
 
 load_dotenv()
 
@@ -37,6 +47,7 @@ STARTUP_PATH = Path(os.getenv("STARTUP_DATA_PATH", "data/startup_risk_data_50.cs
 P2P_PATH = Path(os.getenv("P2P_DATA_PATH", "data/p2p_lending_data_50.csv"))
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+
 
 startup_df: pd.DataFrame = pd.DataFrame()
 p2p_df: pd.DataFrame = pd.DataFrame()
@@ -75,6 +86,23 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(security_router)
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    if request.url.path in ["/docs", "/openapi.json", "/health", "/redoc"]:
+        response = await call_next(request)
+        return response
+
+    await rate_limit_middleware(request)
+    log_audit(request, action=f"{request.method} {request.url.path}")
+
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+    return response
 
 
 # ── Request/Response models ──────────────────────────────────────────────────
@@ -894,8 +922,8 @@ async def checkout(req: CheckoutRequest):
                     },
                     "lightning": {
                         "settlement_time_ms": tx_result.settlement_time_ms,
-                        "fee_sats": tx_result.pipeline_stages[3]["data"]["fee_sats"] if len(tx_result.pipeline_stages) > 3 else 0,
-                        "hops": tx_result.pipeline_stages[3]["data"]["hops"] if len(tx_result.pipeline_stages) > 3 else 0,
+                        "fee_sats": next((s["data"]["fee_sats"] for s in tx_result.pipeline_stages if s.get("stage") == "payment_routed" and "data" in s), 0),
+                        "hops": next((s["data"]["hops"] for s in tx_result.pipeline_stages if s.get("stage") == "payment_routed" and "data" in s), 0),  
                         "taproot_tx_hash": tx_result.taproot_tx_hash,
                     },
                     "certificate_id": tx_result.certificate.get("certificate_id", ""),

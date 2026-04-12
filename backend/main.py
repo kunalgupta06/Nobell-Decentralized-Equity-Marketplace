@@ -15,7 +15,8 @@ from routers.inspector import router as inspector_router
 from routers.portfolio import router as portfolio_router
 from routers.verify import router as verify_router
 from routers.webhooks import router as webhooks_router
-
+from integration import router as integration_router
+from wallet_router import router as wallet_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -43,6 +44,9 @@ app.include_router(inspector_router)
 app.include_router(portfolio_router)
 app.include_router(verify_router)
 app.include_router(webhooks_router)
+app.include_router(integration_router)
+app.include_router(wallet_router)
+
 
 
 @app.get("/health")

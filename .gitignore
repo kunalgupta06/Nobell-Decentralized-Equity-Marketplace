@@ -19,6 +19,7 @@ backend/**/__pycache__/
 backend/*.pyc
 backend/.venv/
 backend/venv/
+backend/venv312/
 
 # Editor directories and files
 .vscode/*
