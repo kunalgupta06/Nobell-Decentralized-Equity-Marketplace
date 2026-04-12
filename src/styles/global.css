@@ -1103,3 +1103,310 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
   color: var(--text-secondary);
   text-align: right;
 }
+/* --- Rewards page --- */
+
+.rewards {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.rewards__tier-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.rewards__tier-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.rewards__tier-badge {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.4rem 1rem;
+  border-radius: 8px;
+  border: 2px solid;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.rewards__points-display {
+  display: flex;
+  flex-direction: column;
+}
+
+.rewards__points-num {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rewards__points-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.rewards__tier-right {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.rewards__perk {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  background: var(--bg-surface-hover);
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+}
+
+.rewards__progress-section {
+  margin-bottom: 1.25rem;
+}
+
+.rewards__progress-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.rewards__progress-bar {
+  height: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.rewards__progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.rewards__tier-dots {
+  display: flex;
+  justify-content: space-between;
+}
+
+.rewards__tier-dot {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.6rem;
+  font-weight: 700;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-dim);
+  transition: all 0.2s ease;
+}
+
+.rewards__tier-dot--active {
+  color: var(--bg-primary);
+  border-color: transparent;
+}
+
+.rewards__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.rewards__multiplier {
+  font-size: 0.65rem;
+  color: var(--accent);
+  margin-top: 0.15rem;
+}
+
+/* --- Points history --- */
+
+.rewards__history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.rewards__history-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  transition: background 0.1s ease;
+}
+
+.rewards__history-item:hover {
+  background: var(--bg-surface-hover);
+}
+
+.rewards__history-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.rewards__history-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.rewards__history-desc {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.rewards__history-time {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+}
+
+.rewards__history-points {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.rewards__history-amount {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #34d399;
+}
+
+.rewards__history-mult {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+}
+
+/* --- Achievements --- */
+
+.rewards__achievements {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+}
+
+.rewards__achievement {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  opacity: 0.45;
+  transition: all 0.15s ease;
+}
+
+.rewards__achievement--earned {
+  opacity: 1;
+  border-color: rgba(247, 147, 26, 0.2);
+}
+
+.rewards__achievement-icon {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.rewards__achievement-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.rewards__achievement-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rewards__achievement-desc {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.rewards__achievement-date {
+  font-size: 0.6rem;
+  color: var(--accent);
+  margin-top: 0.1rem;
+}
+
+.rewards__achievement-bonus {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.rewards__achievement--earned .rewards__achievement-bonus {
+  color: #34d399;
+}
+
+/* --- Leaderboard --- */
+
+.rewards__lb-row {
+  grid-template-columns: 0.5fr 2fr 1fr 0.8fr 1fr 0.6fr;
+}
+
+.rewards__lb-rank {
+  font-size: 0.9rem;
+}
+
+.rewards__lb-tier {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.12rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid;
+}
+
+.rewards__lb-row--you {
+  background: var(--accent-dim);
+  border-left: 3px solid var(--accent);
+}
+
+.rewards__lb-you-tag {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+  margin-left: 0.4rem;
+}
