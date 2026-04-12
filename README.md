@@ -135,6 +135,9 @@ Anyone can verify a submarine swap certificate:
 3. **Taproot Check:** `taproot_tx_hash` can be verified on the Bitcoin blockchain
 4. **Atomic Proof Check:** `SHA256(preimage:taproot_tx:amount_sats)` must match `atomic_proof`
 
+<img width="1271" height="844" alt="Screenshot 2026-04-12 at 5 41 56 AM" src="https://github.com/user-attachments/assets/60680dac-10a6-422f-a7d8-7caeecafa22f" />
+
+
 ## 🤖 AI Inspector Deep Dive
 
 ### Company Risk Scoring (12 Features)
@@ -188,6 +191,7 @@ Listing submitted
 
 ---
 
+<img width="770" height="579" alt="Screenshot 2026-04-12 at 3 57 36 AM" src="https://github.com/user-attachments/assets/b3d1395d-171f-4d31-a7fc-d1723c498a6f" />
 
 
 ## 📡 API Reference
